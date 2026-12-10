@@ -1,0 +1,444 @@
+# UptoDate
+
+A visual directory of startups that have just raised money. Browse what each company builds, who backed it, and where it is hiring.
+
+![The UptoDate gallery](docs/screenshot-gallery.png)
+
+- **Plain HTML, CSS and JavaScript.** No framework, no build step, no dependencies.
+- **Works offline.** It makes no network requests at all, not even for fonts.
+- **Opens anywhere.** Double-click `index.html`, or run the built-in local server.
+
+> **Heads-up: the content is fictional.** Every startup, founder, investor, job and funding round in the demo data was invented for this project, so no real company is misrepresented. See [Replacing the demo data](#replacing-the-demo-data) to use real listings, and [SOURCES.md](SOURCES.md) for credits and the originality notes.
+
+---
+
+## Contents
+
+1. [What's inside](#whats-inside)
+2. [Quick start](#quick-start)
+3. [Step-by-step setup on a brand-new computer](#step-by-step-setup-on-a-brand-new-computer)
+   - [Step 1: Get the project files](#step-1-get-the-project-files)
+   - [Step 2: Open the site with nothing installed](#step-2-open-the-site-with-nothing-installed)
+   - [Step 3 (recommended): Install Node.js and run the local server](#step-3-recommended-install-nodejs-and-run-the-local-server)
+   - [Alternative: use Python instead of Node.js](#alternative-use-python-instead-of-nodejs)
+4. [Everyday commands](#everyday-commands)
+5. [Project structure](#project-structure)
+6. [Replacing the demo data](#replacing-the-demo-data)
+7. [Putting the site online](#putting-the-site-online)
+8. [Troubleshooting](#troubleshooting)
+9. [Making the demo features real](#making-the-demo-features-real)
+10. [Credits, originality and AI disclosure](#credits-originality-and-ai-disclosure)
+
+---
+
+## What's inside
+
+| Page | What it does |
+| --- | --- |
+| **Startups** (`index.html`) | Gallery of every company with an illustrated website preview. Search, filter by industry, city, stage or investor, sort, page through results, and save favourites. Filters are kept in the address bar so a filtered view can be shared. |
+| **Startup profile** (`startup.html?s=…`) | About, funding history timeline, investors (who led what), founders, open roles, key facts and similar companies. |
+| **Categories** (`categories.html`) | Browse by industry, city or funding stage. |
+| **Investors** (`investors.html`, `investor.html?i=…`) | Every fund, accelerator and angel network, plus a profile page with portfolio and deal history. |
+| **Jobs** (`jobs.html`) | All open roles across the gallery, filterable by department, industry and remote policy. |
+| **Funding feed** (`news.html`) | Every round, newest first, grouped by month with totals. |
+| **Submit a startup** (`submit.html`) | A validated form that turns a suggestion into a ready-to-paste data entry (stored in your browser only). |
+| **About** (`about.html`) | What the project is, why the data is fictional, credits and sources. |
+
+Also included: dark mode (follows your system setting, with a toggle), a mobile layout, keyboard support (press <kbd>/</kbd> to jump to search), and a custom 404 page.
+
+---
+
+## Quick start
+
+If you already have the folder on your computer:
+
+- **Nothing installed?** Double-click **`index.html`**. That's it.
+- **Have Node.js?** Open a terminal in the folder and run:
+
+  ```bash
+  npm start
+  ```
+
+  Then open <http://localhost:3000>. There is **no `npm install` step**: the project has zero dependencies.
+
+The rest of this guide assumes a brand-new computer with nothing installed.
+
+---
+
+## Step-by-step setup on a brand-new computer
+
+### Step 1: Get the project files
+
+You need a copy of this folder on the computer. Pick **one** of these options.
+
+#### Option A: Download a ZIP (no tools needed, easiest)
+
+1. Open the repository page in a web browser: <https://github.com/Romold/UptoDate>
+   - The repository is private, so sign in to a GitHub account that has access.
+2. Make sure you're on the branch that contains these files. If the branch drop-down near the top-left doesn't show them, choose **`claude/eloquent-euler-ipgllu`**.
+3. Click the green **Code** button, then **Download ZIP**.
+4. Unzip it:
+   - **Windows:** right-click the ZIP, choose **Extract All…**, then **Extract**.
+   - **macOS:** double-click the ZIP.
+   - **Linux:** right-click and choose **Extract Here**, or run `unzip UptoDate-*.zip` in a terminal.
+5. You now have a folder (for example `UptoDate-main`) containing `index.html`. **Use the extracted folder**, not the inside of the ZIP preview. Windows can show ZIP contents without extracting them, and the site won't load properly from there.
+
+#### Option B: Clone with Git (handy if you'll update it later)
+
+1. Install Git:
+   - **Windows:** download it from <https://git-scm.com/download/win> and run the installer with the default options. Or, in PowerShell:
+
+     ```bash
+     winget install --id Git.Git -e
+     ```
+
+   - **macOS:** open **Terminal** and run the command below. If Git isn't installed, macOS offers to install it.
+
+     ```bash
+     git --version
+     ```
+
+   - **Ubuntu / Debian Linux:**
+
+     ```bash
+     sudo apt update && sudo apt install -y git
+     ```
+
+   - **Fedora Linux:**
+
+     ```bash
+     sudo dnf install -y git
+     ```
+
+2. Clone the repository (you'll be asked to sign in to GitHub, because it is private):
+
+   ```bash
+   git clone -b claude/eloquent-euler-ipgllu https://github.com/Romold/UptoDate.git
+   ```
+
+3. Move into the folder:
+
+   ```bash
+   cd UptoDate
+   ```
+
+   If these files have since been merged into the main branch, you can leave out `-b claude/eloquent-euler-ipgllu`.
+
+---
+
+### Step 2: Open the site with nothing installed
+
+Double-click **`index.html`** in the folder. It opens in your default browser and everything works: search, filters, profiles, saved startups, dark mode and the submit form.
+
+**One small limitation:** when a page is opened straight from a file, some browsers won't keep filters in the address bar, so you can't copy a link to a filtered view. The local server in Step 3 fixes that, and it's also closer to how the site behaves once it's online.
+
+Use an up-to-date browser: Chrome, Edge, Firefox or Safari from 2023 or later.
+
+---
+
+### Step 3 (recommended): Install Node.js and run the local server
+
+`npm` comes bundled with Node.js, so installing Node.js gives you both.
+
+#### 3.1 Install Node.js (choose the LTS version)
+
+**Windows**
+
+1. Go to <https://nodejs.org> and download the **LTS** installer (`.msi`).
+2. Run it and click **Next** through the defaults. Keep **Add to PATH** ticked.
+3. **Close and reopen** any terminal windows so they pick up the new install.
+
+Or install it from PowerShell:
+
+```bash
+winget install OpenJS.NodeJS.LTS
+```
+
+**macOS**
+
+1. Go to <https://nodejs.org> and download the **LTS** macOS installer (`.pkg`).
+2. Open it and follow the prompts.
+
+Or, if you use Homebrew:
+
+```bash
+brew install node
+```
+
+**Linux**
+
+On Ubuntu or Debian, the simplest route:
+
+```bash
+sudo apt update && sudo apt install -y nodejs npm
+```
+
+On Fedora:
+
+```bash
+sudo dnf install -y nodejs npm
+```
+
+Any Node.js version from 14 upwards works. For the newest version, use the install instructions at <https://nodejs.org/en/download> (for example via `nvm`).
+
+#### 3.2 Check that it worked
+
+Open a **new** terminal and run each of these. Each should print a version number such as `v22.x.x` or `10.x.x`:
+
+```bash
+node -v
+```
+
+```bash
+npm -v
+```
+
+If you see "not recognized" or "command not found", see [Troubleshooting](#troubleshooting).
+
+#### 3.3 Open a terminal inside the project folder
+
+- **Windows:** open the folder in File Explorer, click the address bar, type `cmd` and press **Enter**. Or right-click an empty area of the folder and choose **Open in Terminal**.
+- **macOS:** in Finder, right-click the folder and choose **New Terminal at Folder**. If you don't see that option, open Terminal, type `cd ` (with a trailing space), drag the folder onto the window and press **Enter**.
+- **Linux:** right-click inside the folder and choose **Open in Terminal**.
+
+To confirm you're in the right place, the folder should contain `index.html` and `package.json`. You can list the files with `dir` on Windows or `ls` on macOS and Linux.
+
+#### 3.4 Start the site
+
+```bash
+npm start
+```
+
+You'll see:
+
+```text
+  UptoDate is running at http://localhost:3000/
+  Press Ctrl+C to stop.
+```
+
+Open <http://localhost:3000> in your browser. To stop the server, click the terminal window and press **Ctrl+C**.
+
+Prefer to have the browser open for you?
+
+```bash
+npm run open
+```
+
+> **Do I need `npm install`?** No. The project has no dependencies, so there is nothing to download. Running `npm install` anyway is harmless; it just finishes instantly.
+
+#### Double-click launchers
+
+These do the same as `npm start` and open your browser. If Node.js isn't installed, they open `index.html` directly instead.
+
+- **Windows:** double-click **`start-windows.bat`**.
+- **macOS / Linux:** in a terminal inside the folder, run:
+
+  ```bash
+  sh start-mac-linux.sh
+  ```
+
+---
+
+### Alternative: use Python instead of Node.js
+
+Python ships with most macOS and Linux systems. On Windows, install it from <https://www.python.org/downloads/> and tick **Add python.exe to PATH**. Then, from inside the project folder:
+
+**macOS / Linux**
+
+```bash
+python3 -m http.server 8000
+```
+
+**Windows**
+
+```bash
+py -m http.server 8000
+```
+
+Then open <http://localhost:8000>.
+
+---
+
+## Everyday commands
+
+Run these from inside the project folder.
+
+| Command | What it does |
+| --- | --- |
+| `npm start` | Serve the site at <http://localhost:3000> |
+| `npm run open` | Same, and open your browser automatically |
+| `npm run check` | Validate `assets/js/data.js` and check every page for broken local links |
+
+To use a different port on macOS or Linux:
+
+```bash
+PORT=4000 npm start
+```
+
+The same in Windows PowerShell:
+
+```bash
+$env:PORT=4000; npm start
+```
+
+And in the Windows Command Prompt:
+
+```bash
+set PORT=4000 && npm start
+```
+
+If port 3000 is already busy, the server automatically tries 3001, 3002 and so on.
+
+---
+
+## Project structure
+
+```text
+UptoDate/
+├── index.html            Startups gallery (home page)
+├── startup.html          Startup profile         (startup.html?s=<slug>)
+├── investors.html        Investor directory
+├── investor.html         Investor profile        (investor.html?i=<slug>)
+├── categories.html       Browse by industry, city and stage
+├── jobs.html             Jobs board
+├── news.html             Funding feed
+├── submit.html           Submit-a-startup form
+├── about.html            About, credits & sources
+├── 404.html              "Page not found" page
+├── assets/
+│   ├── css/styles.css    All styling (light + dark themes)
+│   ├── img/favicon.svg   Site icon
+│   └── js/
+│       ├── data.js       ← ALL CONTENT LIVES HERE (demo data)
+│       ├── core.js       Shared helpers, header/footer, generated logos and previews
+│       └── pages/        One small script per page
+├── scripts/check.js      Data and link validator (npm run check)
+├── server.js             Zero-dependency local web server (npm start)
+├── start-windows.bat     Double-click launcher for Windows
+├── start-mac-linux.sh    Launcher for macOS / Linux
+├── docs/                 Screenshots used in this README
+├── package.json          npm scripts (no dependencies)
+├── README.md             This guide
+└── SOURCES.md            Credits, sources log and originality notes
+```
+
+Why plain scripts instead of a framework? So the site keeps working when `index.html` is opened straight from disk. Browsers block JavaScript modules and `fetch()` on `file://` pages, so the data is a normal `<script>` and each page builds itself from it.
+
+---
+
+## Replacing the demo data
+
+All content is in **`assets/js/data.js`**. Each startup looks like this:
+
+```js
+{
+  slug: "lumenloop",                 // used in the URL: startup.html?s=lumenloop
+  name: "Lumenloop",
+  industry: "ai",                    // must match an industry slug
+  city: "San Francisco",             // must be in the `cities` map
+  founded: 2025,
+  team: 14,
+  color: "#6d4aff",                  // brand colour for the logo and preview
+  domain: "lumenloop.example",       // a real domain becomes a working "Visit" button
+  tagline: "Test harness for teams shipping AI agents",
+  about: "Two or three sentences in your own words…",
+  tags: ["Agents", "LLM evaluation"],
+  founders: [["Maya Okafor", "CEO"], ["Theo Lindqvist", "CTO"]],
+  rounds: [
+    // [stage, amount in US$ millions, "YYYY-MM-DD", [investor slugs, lead first]]
+    ["Seed", 6.5, "2026-12-08", ["parallel-studio", "northbeam"]]
+  ],
+  jobs: [
+    // [title, department, location, "Remote" | "Hybrid" | "On-site"]
+    ["Founding Engineer", "Engineering", "San Francisco", "On-site"]
+  ]
+}
+```
+
+Investors, industries and cities are defined at the top of the same file. After editing, run:
+
+```bash
+npm run check
+```
+
+It reports problems such as unknown investor slugs, bad dates or duplicate slugs, and tells you exactly which entry is wrong. The **Submit a startup** form generates entries in this format, ready to paste.
+
+When you switch to real companies:
+
+- Only publish funding information that has been publicly announced, and keep a note of where each fact came from.
+- Write descriptions in your own words. Don't copy them from company websites or other directories.
+- Update the `updated` date at the top of the file, and remove the "Demo build" banner in `assets/js/core.js` (search for `demo-banner`).
+
+---
+
+## Putting the site online
+
+Because it's a static site, any static host works. You upload the folder as it is, with no build command.
+
+- **GitHub Pages:** in the repository, go to **Settings → Pages**, choose **Deploy from a branch**, pick your branch and the `/ (root)` folder, and save. After a minute the site is live at the address GitHub shows.
+- **Netlify Drop:** go to <https://app.netlify.com/drop> and drag the project folder onto the page.
+- **Any web server** (Apache, Nginx, a shared host): upload all the files, keeping the same folder structure.
+
+Before publishing publicly, read the checklist in [SOURCES.md](SOURCES.md#before-you-publish).
+
+---
+
+## Troubleshooting
+
+**`'node' is not recognized…` (Windows) or `node: command not found` (macOS/Linux)**
+Node.js isn't installed, or the terminal was opened before installing it. Close every terminal window, open a new one and try `node -v` again. On Windows, if it still fails, rerun the installer and make sure **Add to PATH** is ticked.
+
+**PowerShell says "running scripts is disabled on this system" when running `npm`**
+Use the **Command Prompt** (`cmd`) instead. Or allow local scripts for your user, once:
+
+```bash
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+**`npm start` says "Missing script: start" or "Could not read package.json"**
+You're not in the project folder. Use `cd` to move into the folder that contains `package.json` (see [step 3.3](#33-open-a-terminal-inside-the-project-folder)).
+
+**The page looks unstyled or blank**
+Make sure you extracted the whole ZIP and the `assets` folder sits next to `index.html`. Then hard-refresh the browser with Ctrl+F5, or Cmd+Shift+R on a Mac.
+
+**Port 3000 is already in use**
+The server moves to the next free port by itself and prints the address. To choose a port yourself, see [Everyday commands](#everyday-commands).
+
+**macOS won't run `start-mac-linux.sh` by double-clicking**
+That's expected. Run it from Terminal with `sh start-mac-linux.sh`, or just use `npm start`.
+
+**I want to view the site on my phone (same Wi-Fi)**
+Start the server so other devices can reach it, then visit `http://<your-computer's-IP>:3000` on the phone. On macOS or Linux:
+
+```bash
+HOST=0.0.0.0 npm start
+```
+
+In Windows PowerShell:
+
+```bash
+$env:HOST="0.0.0.0"; npm start
+```
+
+**Saved startups or submissions disappeared**
+They're stored in your browser's local storage. Clearing browsing data, using a private window or switching browsers starts you fresh.
+
+---
+
+## Making the demo features real
+
+These parts are deliberately demo-only, because the site has no back end:
+
+- **Newsletter form:** checks the email address and shows a thank-you message, but sends and stores nothing. To make it real, point the form at an email provider's signup form or API.
+- **Submit form:** keeps submissions in the visitor's browser and generates a `data.js` entry. To collect submissions from others, connect it to a form service or your own API.
+- **Job listings:** illustrative, with no application flow. Real listings would link to each company's careers page.
+
+---
+
+## Credits, originality and AI disclosure
+
+- **Inspiration:** the idea of a visual showcase of startups that have just raised, with investor, jobs and funding-update sections, was inspired by [startups.gallery](https://startups.gallery/). UptoDate is independent and not affiliated with it. No text, images, code or data were copied from it. The site couldn't even be opened from the environment where this project was built.
+- **Everything else** was written for this project: the name, branding, layout, copy, sample data, generated logos and previews, and icons. Fonts are your device's built-in system fonts.
+- **AI assistance:** the code, copy and sample data were drafted with an AI coding assistant (Claude, by Anthropic) following the project owner's plagiarism-avoidance checklist. Review it yourself, and run the copy through a similarity checker, before publishing.
+
+The full sources log, with URLs and access dates, is in **[SOURCES.md](SOURCES.md)**.

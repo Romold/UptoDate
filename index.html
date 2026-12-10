@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UptoDate — Startups that just raised, side by side</title>
+  <meta name="description" content="A visual directory of startups fresh from a funding round: what they build, who backed them and where they are hiring.">
+  <meta name="theme-color" content="#f7f6f3">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <script>
+    /* Apply the saved or system colour theme before first paint. */
+    (function () { try { var t = localStorage.getItem('uptodate:theme'); if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
+  </script>
+</head>
+<body data-page="startups">
+  <main id="main" class="container">
+    <section class="hero">
+      <span class="eyebrow" id="eyebrow"></span>
+      <h1>Meet the startups that <em>just raised.</em></h1>
+      <p class="lede">UptoDate is a visual directory of companies fresh from a funding round, whether it was their very first cheque or their Series D. See what each one is building, who backed it and where it is hiring.</p>
+      <div class="search" role="search">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+        <label class="sr-only" for="q">Search startups</label>
+        <input id="q" data-search type="search" placeholder="Search by name, idea, investor or city" autocomplete="off" spellcheck="false">
+        <kbd aria-hidden="true">/</kbd>
+      </div>
+      <div class="stats" id="stats"></div>
+    </section>
+
+    <section aria-label="Filters">
+      <div class="chips" id="industry-chips" role="group" aria-label="Filter by industry"></div>
+      <div class="toolbar">
+        <label class="sr-only" for="f-city">Location</label>
+        <select class="select" id="f-city"></select>
+        <label class="sr-only" for="f-stage">Stage</label>
+        <select class="select" id="f-stage"></select>
+        <label class="sr-only" for="f-investor">Investor</label>
+        <select class="select" id="f-investor"></select>
+        <button class="chip" type="button" id="f-saved" aria-pressed="false"></button>
+        <span class="spacer"></span>
+        <label class="sr-only" for="f-sort">Sort by</label>
+        <select class="select" id="f-sort">
+          <option value="recent">Sort: Recently funded</option>
+          <option value="round">Sort: Largest latest round</option>
+          <option value="raised">Sort: Most raised overall</option>
+          <option value="founded">Sort: Youngest companies</option>
+          <option value="name">Sort: A–Z</option>
+        </select>
+      </div>
+      <div class="result-line" id="result-line" aria-live="polite"></div>
+    </section>
+
+    <section class="grid" id="grid" aria-label="Startups"></section>
+    <div class="more-wrap" id="more-wrap"></div>
+    <div id="newsletter"></div>
+  </main>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/core.js"></script>
+  <script src="assets/js/pages/home.js"></script>
+</body>
+</html>

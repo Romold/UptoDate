@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Startup · UptoDate</title>
+  <meta name="description" content="Company profile: what the startup does, its funding history, investors, founders and open roles.">
+  <meta name="theme-color" content="#f7f6f3">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <script>
+    /* Apply the saved or system colour theme before first paint. */
+    (function () { try { var t = localStorage.getItem('uptodate:theme'); if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
+  </script>
+</head>
+<body data-page="startups">
+  <main id="main" class="container">
+    <div id="startup"></div>
+  </main>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/core.js"></script>
+  <script src="assets/js/pages/startup.js"></script>
+</body>
+</html>

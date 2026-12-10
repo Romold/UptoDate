@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About & credits · UptoDate</title>
+  <meta name="description" content="What UptoDate is, where its ideas came from, how the sample data was made and who deserves credit.">
+  <meta name="theme-color" content="#f7f6f3">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <script>
+    /* Apply the saved or system colour theme before first paint. */
+    (function () { try { var t = localStorage.getItem('uptodate:theme'); if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
+  </script>
+</head>
+<body data-page="about">
+  <main id="main" class="container">
+    <header class="page-head">
+      <h1>About UptoDate</h1>
+      <p class="lede">A small, fast, dependency-free directory of startups that have just raised money, plus notes on where its ideas came from.</p>
+    </header>
+
+    <article class="doc">
+      <h2 id="what">What this is</h2>
+      <p>UptoDate puts young companies fresh from a funding round side by side so you can scan them the way you would scan a design portfolio: a picture of the product first, then the facts. Each listing shows what the company does, where it is based, the round it just closed and the investors behind it. From there you can jump to the investors' other deals, browse open roles, or follow the funding feed month by month.</p>
+      <p>The whole site is plain HTML, CSS and JavaScript. It has no build step and no third-party libraries, and it makes no network requests, so it opens straight from a folder on any computer.</p>
+
+      <h3>What you can do here</h3>
+      <ul>
+        <li><a href="index.html">Startups</a>: search, filter by industry, city, stage or investor, sort, and save favourites (saved items stay in your browser).</li>
+        <li><a href="categories.html">Categories</a>: browse by industry, city or funding stage.</li>
+        <li><a href="investors.html">Investors</a>: every fund, accelerator and angel network, with portfolio and deal history.</li>
+        <li><a href="jobs.html">Jobs</a>: all open roles across the gallery, filterable by team and remote policy.</li>
+        <li><a href="news.html">Funding feed</a>: a chronological list of every round.</li>
+        <li><a href="submit.html">Submit a startup</a>: a form that turns a suggestion into a ready-to-paste data entry.</li>
+      </ul>
+
+      <h2 id="data">About the sample data</h2>
+      <p><strong>Every startup, founder, investor, job and funding round on this site is invented.</strong> <span id="data-counts"></span></p>
+      <p>That choice was deliberate. Funding amounts, investor names and hiring plans are factual claims about real businesses and real people. They could not be checked while this demo was being built, and publishing invented numbers next to real company names would be misleading. So the companies are fictional, their website addresses use the reserved <code class="mono">.example</code> domain (set aside for documentation by <a href="https://www.rfc-editor.org/rfc/rfc2606" target="_blank" rel="noopener">RFC 2606</a>), and the "website screenshots" are illustrations generated in CSS from each company's colour and tagline. Any resemblance to a real organisation or person is coincidental.</p>
+      <p>To run the site with real listings, replace the entries in <code class="mono">assets/js/data.js</code>, keeping the same shape, and run <code class="mono">npm run check</code> to validate them. The README explains each field.</p>
+
+      <h2 id="credits">Credits &amp; sources</h2>
+      <p>The idea of a visual showcase of startups that have just raised, with investor, jobs and funding-update sections, was inspired by <a href="https://startups.gallery/" target="_blank" rel="noopener">startups.gallery</a>. UptoDate is an independent project and is not affiliated with or endorsed by it. Its name, branding, layout details, copy, data, code and artwork were all created from scratch for this project.</p>
+      <p>The reference site could not be opened from the environment where this project was built (its network policy blocked the domain). No text, images, code or data were taken from it. What informed the concept was a general description of the site found in public search-result summaries, listed below.</p>
+
+      <div class="table-wrap">
+        <table class="src-table">
+          <thead><tr><th>Source</th><th>Used for</th><th>Accessed</th></tr></thead>
+          <tbody>
+            <tr><td><a href="https://startups.gallery/" target="_blank" rel="noopener">startups.gallery</a></td><td>Concept inspiration only: a browsable showcase of startups that recently raised, with investor, jobs and funding-update sections. Direct access was blocked, so nothing was copied.</td><td>9 Dec 2026 (attempted)</td></tr>
+            <tr><td><a href="https://alternativeto.net/software/startups-gallery/about" target="_blank" rel="noopener">AlternativeTo: Startups Gallery listing</a></td><td>Third-party description of the reference site's features (seen as a search-result summary)</td><td>9 Dec 2026</td></tr>
+            <tr><td><a href="https://fazier.com/launches/startups-gallery" target="_blank" rel="noopener">Fazier: Startups Gallery launch page</a></td><td>Third-party note that the reference site covers pre-seed to Series D and groups companies into themed collections (search-result summary)</td><td>9 Dec 2026</td></tr>
+            <tr><td><a href="https://www.rfc-editor.org/rfc/rfc2606" target="_blank" rel="noopener">RFC 2606: Reserved Top Level DNS Names</a></td><td>Using <code class="mono">.example</code> for fictional company domains</td><td>9 Dec 2026</td></tr>
+            <tr><td><a href="https://usingsources.fas.harvard.edu/how-avoid-plagiarism" target="_blank" rel="noopener">Harvard Guide to Using Sources: How to Avoid Plagiarism</a></td><td>Plagiarism-avoidance practices followed while writing the copy and this credits page</td><td>9 Dec 2026</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Artwork, icons and fonts</h3>
+      <ul>
+        <li><strong>Logos and website previews:</strong> generated by this project's own code (<code class="mono">assets/js/core.js</code>) from simple shapes. No screenshots or stock images are used.</li>
+        <li><strong>Icons:</strong> simple stroke icons drawn for this project as inline SVG.</li>
+        <li><strong>Fonts:</strong> your device's built-in system fonts. No web fonts are downloaded.</li>
+      </ul>
+
+      <h2 id="ai">How this site was made</h2>
+      <p>The code, interface copy and sample data were drafted with help from an AI coding assistant (Claude, made by Anthropic), working from the project owner's instructions and their plagiarism checklist. The aim was original wording throughout rather than paraphrase of any existing site. The owner should still review the content, and run it through a similarity checker such as <a href="https://www.grammarly.com/plagiarism-checker" target="_blank" rel="noopener">Grammarly's plagiarism checker</a> before publishing it anywhere public.</p>
+      <p>A plain-text version of this log, with the full list of guidance the owner supplied, lives in <code class="mono">SOURCES.md</code> in the project folder.</p>
+    </article>
+  </main>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/core.js"></script>
+  <script src="assets/js/pages/about.js"></script>
+</body>
+</html>
