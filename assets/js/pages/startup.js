@@ -1,106 +1,92 @@
-/* Startup profile page: startup.html?s=<slug> */
+/* Startup profile: startup.html?s=<slug> */
 (function () {
   'use strict';
   var UD = window.UD, esc = UD.esc;
-  var root = document.getElementById('startup');
-  var slug = UD.qs().get('s') || UD.qs().get('slug') || '';
-  var s = UD.startupBySlug[slug];
+  var root = document.getElementById('profile');
+  var s = UD.startupBySlug[UD.qs().get('s') || ''];
 
   if (!s) {
     UD.setTitle('Startup not found');
-    root.innerHTML = '<div style="padding:80px 0">' + UD.empty('We couldn’t find that startup',
-      'The link may be mistyped, or the company may have been removed from the gallery.',
-      '<a class="btn" href="index.html">' + UD.icon('back', 'icon-sm') + 'Back to all startups</a>') + '</div>';
+    root.innerHTML = '<div class="hero" style="padding-bottom:0">' + UD.empty('We couldn’t find that startup',
+      'The link may be out of date, or the company has not been added to the gallery yet.',
+      '<a class="btn" href="index.html">Back to all startups</a>') + '</div>';
     return;
   }
 
-  UD.setTitle(s.name + ' — ' + s.tagline);
+  UD.setTitle(s.name);
   var ind = s.industryObj;
-  var isPlaceholder = /\.example$/i.test(s.domain);
+  var placeholder = /\.example$/i.test(s.domain);
+  var website = placeholder
+    ? '<a class="btn" aria-disabled="true" role="link" title="Fictional company, so this is a placeholder address">' + UD.icon('globe', 'icon-sm') + esc(s.domain) + '</a>'
+    : '<a class="btn" href="https://' + esc(s.domain) + '" target="_blank" rel="noopener">' + UD.icon('external', 'icon-sm') + 'Visit ' + esc(s.domain) + '</a>';
 
-  /* ---------- header ---------- */
-  var website = isPlaceholder
-    ? '<a class="btn btn-primary" aria-disabled="true" title="Fictional company: this is a placeholder domain">' + UD.icon('globe', 'icon-sm') + esc(s.domain) + '</a>'
-    : '<a class="btn btn-primary" href="https://' + esc(s.domain) + '" target="_blank" rel="noopener">' + UD.icon('external', 'icon-sm') + 'Visit ' + esc(s.domain) + '</a>';
-
-  var head = '<nav class="crumbs" aria-label="Breadcrumb" style="margin-top:28px"><a href="index.html">Startups</a><span>/</span>' +
-    '<a href="index.html?industry=' + ind.slug + '">' + esc(ind.name) + '</a><span>/</span><span aria-current="page">' + esc(s.name) + '</span></nav>' +
-    '<header class="detail-head" style="padding-top:8px">' + UD.logo(s) +
-    '<div><h1>' + esc(s.name) + '</h1><p class="tagline">' + esc(s.tagline) + '</p>' +
-    '<div class="card-meta"><span class="meta strong">' + esc(s.stage) + ' · ' + UD.money(s.latest.amount) + '</span>' +
-    '<a class="meta" href="index.html?city=' + s.citySlug + '">' + UD.icon('pin') + esc(s.city) + ', ' + esc(s.country) + '</a>' +
-    '<a class="meta" href="index.html?industry=' + ind.slug + '">' + esc(ind.name) + '</a></div></div>' +
-    '<div class="detail-actions">' + website + UD.saveBtn(s, true) +
-    '<button class="btn" type="button" data-copy aria-label="Copy link to this page">' + UD.icon('link', 'icon-sm') + 'Copy link</button></div></header>';
-
-  var shot = '<div class="detail-shot">' + UD.preview(s, { chrome: true }) + '</div>';
-
-  /* ---------- main column ---------- */
-  var about = '<section class="panel" aria-labelledby="h-about"><h2 id="h-about">About</h2><div class="prose"><p>' + esc(s.about) + '</p></div>' +
-    '<div class="card-meta" style="margin-top:16px">' + (s.tags || []).map(function (t) {
-      return '<a class="meta" href="index.html?q=' + encodeURIComponent(t) + '">#' + esc(t) + '</a>';
-    }).join('') + '</div></section>';
-
-  var timeline = '<section class="panel" aria-labelledby="h-funding"><h2 id="h-funding">Funding history</h2><ol class="timeline">' +
-    s.rounds.slice().reverse().map(function (r) {
-      var lead = UD.investorBySlug[r.lead];
-      var others = r.investors.slice(1);
-      return '<li><div class="tl-top"><span class="tl-amount">' + UD.money(r.amount) + '</span><span class="tl-stage">' + esc(r.stage) + '</span>' +
-        '<time class="tl-date" datetime="' + r.date + '">' + UD.date(r.date) + '</time></div>' +
-        '<p class="tl-inv">Led by ' + (lead ? '<a href="' + UD.investorUrl(lead) + '">' + esc(lead.name) + '</a>' : esc(r.lead)) +
-        (others.length ? ', with ' + UD.investorLinks(others) : '') + '.</p></li>';
-    }).join('') + '</ol></section>';
-
-  var people = '<section class="panel" aria-labelledby="h-team"><h2 id="h-team">Founders</h2><div class="people">' +
-    s.founders.map(function (f) {
-      return '<div class="person"><span class="avatar" style="--c:' + s.color + '" aria-hidden="true">' + esc(UD.initials(f.name)) + '</span>' +
-        '<div><b>' + esc(f.name) + '</b><span>' + esc(f.role) + '</span></div></div>';
-    }).join('') + '</div></section>';
-
-  var jobs = '<section class="panel" id="jobs" aria-labelledby="h-jobs"><h2 id="h-jobs">Open roles <span class="faint">(' + s.jobs.length + ')</span></h2>' +
-    (s.jobs.length ? '<div class="list-rows">' + s.jobs.map(function (j) {
-      return '<div class="row-link"><div><div class="row-title">' + esc(j.title) + '</div><div class="row-sub">' + esc(j.dept) + ' · ' + esc(j.location) + '</div></div>' +
-        '<div class="row-end"><span class="meta">' + esc(j.workplace) + '</span></div></div>';
-    }).join('') + '</div><p class="faint" style="margin-top:12px;font-size:13.5px">Listings are illustrative; this demo has no application flow.</p>'
-      : '<p class="muted">No open roles listed right now.</p>') + '</section>';
-
-  /* ---------- sidebar ---------- */
   var facts = [
     ['Founded', s.founded],
-    ['Team size', s.team + ' people'],
-    ['Stage', s.stage],
+    ['Team', UD.plural(s.team, 'person', 'people')],
     ['Total raised', UD.money(s.raised)],
-    ['Last round', UD.date(s.lastDate)],
-    ['Headquarters', s.city]
+    ['Latest round', s.stage + ', ' + UD.shortDate(s.lastDate)],
+    ['Based in', s.city + (s.country ? ', ' + s.country : '')],
+    ['Industry', ind ? ind.name : '']
   ];
-  var factsHtml = '<section class="panel" aria-labelledby="h-facts"><h2 id="h-facts">Key facts</h2><dl class="facts">' +
-    facts.map(function (f) { return '<div class="fact"><dt>' + f[0] + '</dt><dd>' + esc(f[1]) + '</dd></div>'; }).join('') + '</dl></section>';
 
-  var invHtml = '<section class="panel" aria-labelledby="h-inv"><h2 id="h-inv">Investors</h2><div class="list-rows">' +
-    s.investorSlugs.map(function (v) {
-      var inv = UD.investorBySlug[v];
-      if (!inv) return '';
-      var led = s.rounds.filter(function (r) { return r.lead === v; }).map(function (r) { return r.stage; });
-      return '<a class="row-link" href="' + UD.investorUrl(inv) + '">' + UD.avatar(inv) +
-        '<div><div class="row-title">' + esc(inv.name) + '</div><div class="row-sub">' + esc(inv.type) + ' · ' + esc(inv.city) + '</div>' +
-        (led.length ? '<div class="row-sub" style="color:var(--accent-text);font-weight:600">Led the ' + esc(UD.list(led)) + ' round' + (led.length > 1 ? 's' : '') + '</div>' : '') +
-        '</div></a>';
-    }).join('') + '</div></section>';
+  var timeline = s.rounds.slice().reverse().map(function (r) {
+    var rest = r.investors.slice(1);
+    return '<li><div class="tl-head"><span class="tl-amount">' + UD.money(r.amount) + ' ' + esc(r.stage) + '</span><span class="tl-date">' + UD.date(r.date) + '</span></div>' +
+      '<div class="tl-inv">Led by ' + UD.investorLinks([r.lead]) + (rest.length ? ', with ' + UD.investorLinks(rest) : '') + '</div></li>';
+  }).join('');
 
-  /* ---------- similar ---------- */
-  var similar = ind.startups.filter(function (x) { return x !== s; });
+  var people = s.founders.map(function (f) {
+    return '<div class="person">' + UD.avatar({ name: f.name, color: s.color }) + '<div><b>' + esc(f.name) + '</b><span>' + esc(f.role) + '</span></div></div>';
+  }).join('');
+
+  var WP = { 'On-site': 'Onsite', Hybrid: 'Hybrid', Remote: 'Remote' };
+  var jobs = s.jobs.length ? '<div class="rows">' + s.jobs.map(function (j) {
+    return '<div class="row"><div><div class="row-title">' + esc(j.title) + '</div><div class="row-sub">' + esc(j.dept) + ' · ' + esc(j.location) + '</div></div>' +
+      '<div class="row-end"><span class="tag">' + esc(WP[j.workplace] || j.workplace) + '</span></div></div>';
+  }).join('') + '</div><p class="muted" style="margin-top:16px;font-size:14px">Demo listings: there is nowhere to apply for these fictional roles.</p>'
+    : '<p class="secondary">No open roles listed right now.</p>';
+
+  var investors = '<div class="rows">' + s.investorSlugs.map(function (v) {
+    var inv = UD.investorBySlug[v];
+    if (!inv) return '';
+    var led = s.rounds.filter(function (r) { return r.lead === v; }).map(function (r) { return r.stage; });
+    return '<a class="row" href="' + UD.investorUrl(inv) + '">' + UD.avatar(inv) + '<div><div class="row-title">' + esc(inv.name) + '</div>' +
+      '<div class="row-sub">' + esc(inv.type) + ' · ' + esc(inv.city) + (led.length ? ' · led the ' + UD.list(led) + ' round' + (led.length > 1 ? 's' : '') : '') + '</div></div></a>';
+  }).join('') + '</div>';
+
+  var similar = UD.startups.filter(function (x) { return x !== s && x.industry === s.industry; }).sort(UD.byRecent);
   if (similar.length < 3) {
-    similar = similar.concat(UD.startups.filter(function (x) { return x !== s && similar.indexOf(x) < 0 && x.stage === s.stage; }));
+    similar = similar.concat(UD.startups.filter(function (x) { return x !== s && similar.indexOf(x) < 0 && x.stage === s.stage; }).sort(UD.byRecent));
   }
-  similar = similar.sort(UD.sorters.recent).slice(0, 3);
-  var similarHtml = similar.length ? '<section class="section" aria-labelledby="h-sim"><div class="section-head"><div><h2 id="h-sim">More in ' + esc(ind.name) + '</h2>' +
-    '<p>Other recently funded companies working on similar problems.</p></div>' +
-    '<a class="link-arrow" href="index.html?industry=' + ind.slug + '">See all ' + UD.icon('arrow', 'icon-sm') + '</a></div>' +
-    '<div class="grid">' + similar.map(UD.card).join('') + '</div></section>' : '';
+  similar = similar.slice(0, 3);
 
-  root.innerHTML = head + shot +
-    '<div class="detail-grid"><div>' + about + timeline + people + jobs + '</div>' +
-    '<aside><div class="sticky">' + factsHtml + invHtml + '</div></aside></div>' + similarHtml;
+  root.innerHTML =
+    '<article class="profile">' +
+      '<a class="back" href="index.html">' + UD.icon('back', 'icon-sm') + 'All startups</a>' +
+      '<div class="profile-cover"><img src="' + UD.cover(s) + '" alt="" width="760" height="400"></div>' +
+      '<div class="profile-id">' + UD.logo(s, 'logo-lg') +
+        '<h1>' + esc(s.name) + '</h1>' +
+        (s.featured ? UD.featuredBadge(s) : '') +
+        '<p class="sub">' + esc(s.tagline) + '</p>' +
+        '<p class="profile-meta">' + esc(UD.metaLine(s)) + '</p>' +
+        '<div class="actions">' + website +
+          '<button class="btn" type="button" data-copy="" data-copied="Link copied">' + UD.icon('link', 'icon-sm') + 'Copy link</button></div>' +
+      '</div>' +
+    '</article>' +
+    '<div class="panel-grid narrow" style="margin-top:64px;text-align:left">' +
+      '<section class="panel span-2" aria-labelledby="h-about"><h2 id="h-about">About ' + esc(s.name) + '</h2>' +
+        '<p class="secondary" style="font-size:17px">' + esc(s.about) + '</p>' +
+        (s.tags && s.tags.length ? '<div class="li-tags" style="justify-content:flex-start;margin-top:18px">' + s.tags.map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
+      '</section>' +
+      '<section class="panel" aria-labelledby="h-facts"><h2 id="h-facts">At a glance</h2><dl class="facts">' +
+        facts.map(function (f) { return '<div><dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd></div>'; }).join('') + '</dl></section>' +
+      '<section class="panel" aria-labelledby="h-rounds"><h2 id="h-rounds">Funding history</h2><ol class="timeline">' + timeline + '</ol></section>' +
+      '<section class="panel" aria-labelledby="h-team"><h2 id="h-team">Founders</h2><div class="people">' + people + '</div></section>' +
+      '<section class="panel" aria-labelledby="h-inv"><h2 id="h-inv">Investors</h2>' + investors + '</section>' +
+      '<section class="panel span-2" id="jobs" aria-labelledby="h-jobs"><h2 id="h-jobs">Open roles' + (s.jobs.length ? ' <span class="muted" style="font-weight:700">' + s.jobs.length + '</span>' : '') + '</h2>' + jobs + '</section>' +
+    '</div>' +
+    (similar.length ? '<section class="section" aria-labelledby="h-similar"><div class="section-head"><h2 id="h-similar">More like ' + esc(s.name) + '</h2>' +
+      '<p>Other recently funded companies in ' + esc(ind ? ind.name : 'the gallery') + '.</p></div><div class="cards">' + similar.map(UD.card).join('') + '</div></section>' : '');
 
   if (window.location.hash === '#jobs') {
     var j = document.getElementById('jobs');

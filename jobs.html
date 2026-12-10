@@ -4,35 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Jobs · UptoDate</title>
-  <meta name="description" content="Open roles at startups that just raised, from founding engineers to sales and operations.">
-  <meta name="theme-color" content="#f7f6f3">
+  <meta name="description" content="Open roles at startups that have just raised, filterable by team, workplace, industry and location.">
+  <meta name="theme-color" content="#FAFAFA">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/css/styles.css">
-  <script>
-    /* Apply the saved or system colour theme before first paint. */
-    (function () { try { var t = localStorage.getItem('uptodate:theme'); if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
-  </script>
 </head>
 <body data-page="jobs">
-  <main id="main" class="container">
-    <header class="page-head">
-      <h1>Jobs at freshly funded startups</h1>
-      <p class="lede">A new round usually means a hiring plan. These are the roles the companies in the gallery are trying to fill, newest funding first.</p>
-    </header>
-    <div class="toolbar">
-      <div class="search search-sm" role="search">
-        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
-        <label class="sr-only" for="q">Search jobs</label>
-        <input id="q" data-search type="search" placeholder="Search roles, companies or cities" autocomplete="off">
-      </div>
-      <label class="sr-only" for="f-dept">Department</label>
-      <select class="select" id="f-dept"></select>
-      <label class="sr-only" for="f-industry">Industry</label>
-      <select class="select" id="f-industry"></select>
-      <div class="chips wrap" id="workplace-chips" role="group" aria-label="Filter by workplace"></div>
-    </div>
-    <div class="result-line" id="result-line" aria-live="polite"></div>
-    <section id="jobs" aria-label="Open roles"></section>
+  <main id="main">
+    <section class="hero page-hero">
+      <h1>Join a team that just raised</h1>
+      <p class="sub" id="hero-sub">Fresh funding usually means fresh hiring. These are the open roles across the gallery, newest rounds first.</p>
+    </section>
+    <section class="wrap narrow" aria-labelledby="list-title" style="padding-top:20px">
+      <h2 class="sr-only" id="list-title">Open roles</h2>
+      <div class="result-line" id="result-line" aria-live="polite"></div>
+      <div class="list" id="list"></div>
+    </section>
   </main>
   <script src="assets/js/data.js"></script>
   <script src="assets/js/core.js"></script>

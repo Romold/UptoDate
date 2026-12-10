@@ -1,9 +1,9 @@
 /*
  * UptoDate — shared core
- * Helpers, data indexes, generated artwork (logos + website previews),
- * site chrome (header/footer), saved list, theme toggle and toasts.
- * Classic script, no modules and no dependencies, so the site also works
- * when opened directly from disk (file://).
+ * Helpers, data indexes, generated artwork (company icons + painterly
+ * cover images), the funding ticker, cards, the filter sheet, the join
+ * dialog and the header/footer. Classic script with no modules and no
+ * dependencies, so the site also works when opened straight from disk.
  */
 (function () {
   'use strict';
@@ -15,9 +15,7 @@
    * Small utilities
    * ------------------------------------------------------------------ */
   var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-  UD.esc = function (s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ESC[c]; });
-  };
+  UD.esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ESC[c]; }); };
   UD.slugify = function (s) {
     return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
       .replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -27,40 +25,48 @@
     for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
     return h >>> 0;
   };
-  function trim1(n) { return String(Math.round(n * 10) / 10); }
+  /** Small seeded random generator (mulberry32) so artwork is stable per company. */
+  UD.rng = function (seed) {
+    var a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+  function r1(n) { return Math.round(n * 10) / 10; }
   /** amount is in millions of USD */
   UD.money = function (m) {
-    if (m >= 1000) return '$' + trim1(m / 1000) + 'B';
-    if (m >= 1) return '$' + trim1(m) + 'M';
+    if (m >= 1000) return '$' + r1(m / 1000) + 'B';
+    if (m >= 1) return '$' + r1(m) + 'M';
     return '$' + Math.round(m * 1000) + 'K';
   };
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   function parts(iso) { var p = iso.split('-'); return { y: +p[0], m: +p[1] - 1, d: +p[2] }; }
   UD.date = function (iso) { var p = parts(iso); return MON[p.m] + ' ' + p.d + ', ' + p.y; };
-  UD.dayMonth = function (iso) { var p = parts(iso); return MON[p.m] + ' ' + p.d; };
   UD.month = function (iso) { var p = parts(iso); return MONTH[p.m] + ' ' + p.y; };
+  /** "Dec 8" for rounds in the dataset's current year, "Aug 2024" for older ones. */
+  UD.shortDate = function (iso) {
+    var p = parts(iso);
+    return p.y === parts(RAW.updated).y ? MON[p.m] + ' ' + p.d : MON[p.m] + ' ' + p.y;
+  };
   UD.daysBetween = function (a, b) { return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000); };
   UD.plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); };
-  UD.list = function (items) {
-    if (items.length < 2) return items.join('');
-    return items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1];
-  };
+  UD.list = function (items) { return items.length < 2 ? items.join('') : items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1]; };
   UD.qs = function () { return new URLSearchParams(window.location.search); };
-  /** Update the query string without reloading. Silently skipped where the browser forbids it (some file:// setups). */
+  /** Keep filters in the address bar. Silently skipped where browsers forbid it (some file:// setups). */
   UD.setQS = function (params) {
     var sp = new URLSearchParams();
-    Object.keys(params).forEach(function (k) {
-      var v = params[k];
-      if (v !== '' && v != null && v !== false) sp.set(k, v === true ? '1' : v);
-    });
+    Object.keys(params).forEach(function (k) { if (params[k]) sp.set(k, params[k]); });
     var q = sp.toString();
     try { history.replaceState(null, '', window.location.pathname + (q ? '?' + q : '') + window.location.hash); } catch (e) { /* ignore */ }
   };
   UD.inkFor = function (hex) {
     var n = parseInt(hex.slice(1), 16);
     var lum = (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
-    return lum > 0.62 ? '#16161a' : '#ffffff';
+    return lum > 0.62 ? '#1E1E1E' : '#FFFFFF';
   };
   UD.initials = function (name) {
     return name.replace(/&/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase();
@@ -68,16 +74,18 @@
   UD.debounce = function (fn, ms) {
     var t; return function () { var a = arguments, c = this; clearTimeout(t); t = setTimeout(function () { fn.apply(c, a); }, ms); };
   };
+  UD.words = function (q) { return String(q || '').toLowerCase().split(/\s+/).filter(Boolean); };
+  UD.textMatch = function (hay, q) { var w = UD.words(q); return !w.length || w.every(function (x) { return hay.indexOf(x) > -1; }); };
 
   /* ------------------------------------------------------------------
    * Data: indexes and derived fields
    * ------------------------------------------------------------------ */
+  var WORKPLACE_LABEL = { 'On-site': 'Onsite', Hybrid: 'Hybrid', Remote: 'Remote' };
   UD.updated = RAW.updated;
   UD.stages = RAW.stages.slice();
   UD.industries = RAW.industries.map(function (i) { return Object.assign({ short: i.name }, i, { startups: [] }); });
   UD.industryBySlug = {};
   UD.industries.forEach(function (i) { UD.industryBySlug[i.slug] = i; });
-
   UD.investors = RAW.investors.map(function (i) { return Object.assign({}, i, { portfolio: [], rounds: [], led: 0 }); });
   UD.investorBySlug = {};
   UD.investors.forEach(function (i) { UD.investorBySlug[i.slug] = i; });
@@ -89,27 +97,30 @@
     var latest = rounds[rounds.length - 1];
     var invs = [];
     rounds.slice().reverse().forEach(function (r) { r.investors.forEach(function (v) { if (invs.indexOf(v) < 0) invs.push(v); }); });
+    var jobs = (s.jobs || []).map(function (j) { return { title: j[0], dept: j[1], location: j[2], workplace: j[3] }; });
+    var wp = {};
+    jobs.forEach(function (j) { wp[j.workplace] = (wp[j.workplace] || 0) + 1; });
+    var workplace = Object.keys(wp).sort(function (a, b) { return wp[b] - wp[a]; })[0] || '';
     var ind = UD.industryBySlug[s.industry];
     var out = Object.assign({}, s, {
       idx: idx,
       rounds: rounds,
       latest: latest,
       stage: latest.stage,
-      stageIdx: RAW.stages.indexOf(latest.stage),
       raised: rounds.reduce(function (n, r) { return n + r.amount; }, 0),
       lastDate: latest.date,
       investorSlugs: invs,
       citySlug: UD.slugify(s.city),
       country: RAW.cities[s.city] || '',
       industryObj: ind,
+      workplace: workplace,
+      workplaceLabel: WORKPLACE_LABEL[workplace] || '',
       founders: (s.founders || []).map(function (f) { return { name: f[0], role: f[1] }; }),
-      jobs: (s.jobs || []).map(function (j) { return { title: j[0], dept: j[1], location: j[2], workplace: j[3] }; })
+      jobs: jobs
     });
-    out.haystack = [
-      s.name, s.tagline, s.about, s.city, out.country, ind ? ind.name : '', (s.tags || []).join(' '),
-      latest.stage, out.founders.map(function (f) { return f.name; }).join(' '),
-      invs.map(function (v) { return UD.investorBySlug[v] ? UD.investorBySlug[v].name : ''; }).join(' ')
-    ].join(' ').toLowerCase();
+    out.haystack = [s.name, s.tagline, s.about, s.city, out.country, ind ? ind.name : '', (s.tags || []).join(' '), latest.stage,
+      out.founders.map(function (f) { return f.name; }).join(' '),
+      invs.map(function (v) { return UD.investorBySlug[v] ? UD.investorBySlug[v].name : ''; }).join(' ')].join(' ').toLowerCase();
     return out;
   });
   UD.startupBySlug = {};
@@ -144,9 +155,7 @@
 
   UD.allRounds = [];
   UD.startups.forEach(function (s) { s.rounds.forEach(function (r) { UD.allRounds.push({ startup: s, round: r }); }); });
-  UD.allRounds.sort(function (a, b) {
-    return a.round.date < b.round.date ? 1 : a.round.date > b.round.date ? -1 : b.round.amount - a.round.amount;
-  });
+  UD.allRounds.sort(function (a, b) { return a.round.date < b.round.date ? 1 : a.round.date > b.round.date ? -1 : b.round.amount - a.round.amount; });
 
   UD.allJobs = [];
   UD.startups.forEach(function (s) { s.jobs.forEach(function (j) { UD.allJobs.push(Object.assign({ startup: s }, j)); }); });
@@ -159,136 +168,252 @@
     raised: UD.allRounds.reduce(function (n, x) { return n + x.round.amount; }, 0)
   };
 
-  UD.matches = function (s, q) {
-    if (!q) return true;
-    return q.toLowerCase().split(/\s+/).filter(Boolean).every(function (w) { return s.haystack.indexOf(w) > -1; });
-  };
-
-  UD.sorters = {
-    recent: function (a, b) { return a.lastDate < b.lastDate ? 1 : a.lastDate > b.lastDate ? -1 : b.latest.amount - a.latest.amount; },
-    raised: function (a, b) { return b.raised - a.raised; },
-    round: function (a, b) { return b.latest.amount - a.latest.amount; },
-    founded: function (a, b) { return b.founded - a.founded || a.name.localeCompare(b.name); },
-    name: function (a, b) { return a.name.localeCompare(b.name); }
-  };
+  UD.byRecent = function (a, b) { return a.lastDate < b.lastDate ? 1 : a.lastDate > b.lastDate ? -1 : b.latest.amount - a.latest.amount; };
 
   /* ------------------------------------------------------------------
-   * Icons — simple stroke icons drawn for this project
+   * Icons — simple rounded stroke icons drawn for this project
    * ------------------------------------------------------------------ */
   var ICONS = {
-    search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/>',
-    heart: '<path d="M12 20.3s-7.6-4.6-7.6-10.4A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.6 2.6c0 5.8-7.6 10.4-7.6 10.4z"/>',
-    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
-    moon: '<path d="M20 14.6A8.2 8.2 0 0 1 9.4 4a8.2 8.2 0 1 0 10.6 10.6z"/>',
-    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
-    close: '<path d="M6 6l12 12M18 6 6 18"/>',
+    filter: '<path d="M4 6.5h16M7 12h10M10 17.5h4"/>',
+    close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
-    pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
-    users: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.8c1.9.6 3.1 2.2 3.5 4.7"/>',
-    calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
-    briefcase: '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18"/>',
-    external: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>',
     link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
-    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-    trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
     globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z"/>',
-    info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
-    layers: '<path d="M12 3.5 3 8l9 4.5L21 8z"/><path d="M3 12.5 12 17l9-4.5M3 16.5 12 21l9-4.5"/>',
-    plus: '<path d="M12 5v14M5 12h14"/>',
-    copy: '<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V5A1.5 1.5 0 0 0 14 3.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h3.5"/>',
+    external: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    copy: '<rect x="8.5" y="8.5" width="12" height="12" rx="3"/><path d="M15.5 8.5V6A2.5 2.5 0 0 0 13 3.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/>',
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.5A1.5 1.5 0 0 0 8.5 21h7a1.5 1.5 0 0 0 1.5-1.5L18 7M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7"/>',
-    building: '<rect x="4" y="3.5" width="11" height="17" rx="1.5"/><path d="M15 9h3.5A1.5 1.5 0 0 1 20 10.5v10H4M8 7.5h3M8 11.5h3M8 15.5h3"/>'
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>'
   };
   UD.icon = function (name, cls) {
-    return '<svg class="' + (cls || 'icon') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
+    return '<svg class="' + (cls || 'icon') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
   };
 
   /* ------------------------------------------------------------------
-   * Generated logos — a geometric glyph picked from the company slug
+   * Company icons — a soft geometric glyph chosen from the company slug
    * ------------------------------------------------------------------ */
   var GLYPHS = [
     '<circle cx="12" cy="12" r="7.5"/>',
-    '<path d="M12 3.5 21 19.5H3z"/>',
-    '<path d="M12 2.5 21.5 12 12 21.5 2.5 12z"/>',
+    '<path d="M12 4.2c.9 0 1.5.5 2 1.3l6.2 11c.9 1.6-.1 3.3-2 3.3H5.8c-1.9 0-2.9-1.7-2-3.3l6.2-11c.5-.8 1.1-1.3 2-1.3z"/>',
+    '<rect x="5" y="5" width="14" height="14" rx="4" transform="rotate(45 12 12)"/>',
     '<rect x="3" y="4" width="18" height="4.2" rx="2.1"/><rect x="3" y="10" width="13" height="4.2" rx="2.1"/><rect x="3" y="16" width="7.5" height="4.2" rx="2.1"/>',
     '<path fill-rule="evenodd" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 5a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"/>',
     '<circle cx="8.5" cy="12" r="6"/><circle cx="15.5" cy="12" r="6" opacity=".55"/>',
-    '<path d="M9.5 3h5v6.5H21v5h-6.5V21h-5v-6.5H3v-5h6.5z"/>',
-    '<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.5"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.5"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.5" opacity=".55"/>',
-    '<path d="M2.5 14.5c3.2-6 6.3-6 9.5 0s6.3 6 9.5 0V21h-19z"/>',
+    '<rect x="9.5" y="3" width="5" height="18" rx="2.5"/><rect x="3" y="9.5" width="18" height="5" rx="2.5"/>',
+    '<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2.5"/><rect x="13" y="13" width="7.5" height="7.5" rx="2.5"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2.5" opacity=".55"/>',
+    '<path d="M2.5 14.5c3.2-6 6.3-6 9.5 0s6.3 6 9.5 0V19a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2z"/>',
     '<path d="M12 3a9 9 0 0 1 0 18z"/><path d="M12 3a9 9 0 0 0 0 18z" opacity=".5"/>',
-    '<path d="M4 21V11a8 8 0 0 1 16 0v10h-5.2v-9.6a2.8 2.8 0 0 0-5.6 0V21z"/>',
-    '<path d="M3 12 12 3l9 9-4.5 4.5L12 12l-4.5 4.5z"/><path d="M7.5 16.5 12 21l4.5-4.5L12 12z" opacity=".55"/>'
+    '<path d="M4 19V11a8 8 0 0 1 16 0v8a2 2 0 0 1-2 2h-1.2a2 2 0 0 1-2-2v-7.6a2.8 2.8 0 0 0-5.6 0V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>',
+    '<circle cx="12" cy="7.5" r="4.5"/><circle cx="7" cy="16" r="4.5" opacity=".7"/><circle cx="17" cy="16" r="4.5" opacity=".45"/>'
   ];
   UD.glyph = function (slug) {
     return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + GLYPHS[UD.hash(slug) % GLYPHS.length] + '</svg>';
   };
-  UD.logo = function (s, extraClass) {
-    return '<span class="logo' + (extraClass ? ' ' + extraClass : '') + '" style="--brand:' + s.color + ';--ink:' + UD.inkFor(s.color) + '" aria-hidden="true">' + UD.glyph(s.slug) + '</span>';
+  UD.logo = function (s, cls) {
+    return '<span class="logo' + (cls ? ' ' + cls : '') + '" style="--brand:' + s.color + ';--ink:' + UD.inkFor(s.color) + '" aria-hidden="true">' + UD.glyph(s.slug) + '</span>';
   };
-  UD.avatar = function (inv, extraClass) {
-    return '<span class="avatar' + (extraClass ? ' ' + extraClass : '') + '" style="--c:' + inv.color + '" aria-hidden="true">' + UD.esc(UD.initials(inv.name)) + '</span>';
+  UD.avatar = function (inv, cls) {
+    return '<span class="avatar' + (cls ? ' ' + cls : '') + '" style="--c:' + inv.color + '" aria-hidden="true">' + UD.esc(UD.initials(inv.name)) + '</span>';
   };
 
   /* ------------------------------------------------------------------
-   * Generated website previews — drawn with CSS, no screenshots used
+   * Painterly cover art — original SVG scenes generated per company.
+   * Landscapes, rolling hills, seas, cloudy skies, colour fields and
+   * soft colour blooms, each with brushy edges and a little grain.
+   * A startup can override this with its own image via `image` in data.js.
    * ------------------------------------------------------------------ */
-  var CTA = ['Get started', 'Book a demo', 'Try it free', 'Join the waitlist', 'Start building', 'See it live'];
-  var KPI = ['+42%', '3.1×', '98.6%', '12.4k', '−63%', '4.8×', '24/7', '0.4s'];
-  UD.preview = function (s, opts) {
-    opts = opts || {};
-    var h = UD.hash(s.slug + ':pv');
-    var v = opts.variant != null ? opts.variant : h % 4;
-    var esc = UD.esc;
-    var cta = CTA[h % CTA.length];
-    var nav = '<div class="pv-nav"><span class="pv-mark">' + UD.glyph(s.slug) + '</span><span class="pv-name">' + esc(s.name) + '</span>' +
-      '<span class="pv-links"><i></i><i></i><i></i></span><span class="pv-btn">Sign up</span></div>';
-    var hero = '<div class="pv-hero"><div class="pv-h">' + esc(s.tagline) + '</div><div class="pv-lines"><i></i><i></i></div>' +
-      '<div class="pv-ctas"><span class="pv-btn">' + cta + '</span><span class="pv-btn ghost">Learn more</span></div></div>';
-    var extra = '';
-    if (v === 0) {
-      extra = '<div class="pv-app"><div class="pv-app-side"><i></i><i></i><i></i><i></i><i></i></div>' +
-        '<div class="pv-app-main"><div class="pv-app-row"><b></b><b></b><b></b></div><div class="pv-app-list"><i style="width:92%"></i><i style="width:76%"></i><i style="width:84%"></i><i style="width:58%"></i></div></div></div>';
-    } else if (v === 1) {
-      extra = '<div class="pv-feats">' + [0, 1, 2].map(function () { return '<div class="pv-feat"><b></b><i></i><i></i></div>'; }).join('') + '</div>';
-    } else if (v === 2) {
-      var bars = '';
-      for (var i = 0; i < 7; i++) bars += '<i style="height:' + (28 + ((h >>> (i * 3)) % 64)) + '%"></i>';
-      extra = '<div class="pv-chart"><div class="k">' + KPI[(h >>> 5) % KPI.length] + '</div><div class="l"></div><div class="pv-bars">' + bars + '</div></div>';
-    } else {
-      extra = '<div class="pv-rings"><i></i><i></i><i></i></div><div class="pv-float"><b></b><i></i><i style="width:70%"></i></div>' +
-        '<div class="pv-logos"><i></i><i></i><i></i><i></i></div>';
+  var PALETTES = [
+    { sky: ['#F6B8AE', '#FCE6D6'], sun: '#FFF6EA', l: ['#EBA7AC', '#CB7F95', '#93587E', '#5E3E68'] }, // dawn rose
+    { sky: ['#9483CF', '#F4BCA9'], sun: '#FFE6C9', l: ['#B794BF', '#8167A6', '#584A82', '#352F57'] }, // lavender dusk
+    { sky: ['#A6D3F2', '#EAF5FB'], sun: '#FFFBEA', l: ['#A3C7DD', '#6F9DBB', '#467593', '#2C4F67'] }, // alpine morning
+    { sky: ['#F3AE68', '#FCE2B6'], sun: '#FFF4D8', l: ['#E59D5E', '#C67340', '#954C2D', '#603224'] }, // desert gold
+    { sky: ['#BDE7DC', '#F2FBF7'], sun: '#FFFDF1', l: ['#97D3BF', '#62B097', '#3E8C74', '#276251'] }, // mint valley
+    { sky: ['#FF9D8D', '#FFD7AA'], sun: '#FFF2DC', l: ['#70ABCC', '#4382AB', '#2D5E88', '#1D3D5F'] }, // coral sea
+    { sky: ['#21405D', '#4A7B8E'], sun: '#F4F0E2', l: ['#356676', '#28525F', '#1B3D4A', '#122B36'] }, // night teal
+    { sky: ['#FFD3BC', '#FFF1E7'], sun: '#FFFAF3', l: ['#FFB48C', '#F38D6C', '#D96750', '#A84841'] }, // peach field
+    { sky: ['#CDE2D4', '#EFF6F0'], sun: '#FBFDF8', l: ['#A7C9B2', '#7AA78B', '#518166', '#325845'] }, // forest mist
+    { sky: ['#EE6A9A', '#FFBA8E'], sun: '#FFF2D8', l: ['#C65C7E', '#924270', '#632E5E', '#3E2347'] }, // magenta sunset
+    { sky: ['#C9DEFF', '#F2F7FF'], sun: '#FDFEFF', l: ['#B5CEF1', '#87AADC', '#5C81C0', '#3E5C98'] }, // ice blue
+    { sky: ['#FFCC6E', '#FFEBBB'], sun: '#FFF8E2', l: ['#F2A25A', '#6A9A86', '#466F64', '#2A4B47'] }  // golden hour
+  ];
+  var W = 760, H = 400;
+  function lum(hex) {
+    var n = parseInt(hex.slice(1), 16);
+    return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+  }
+
+  function smooth(pts) {
+    var d = 'M' + r1(pts[0][0]) + ' ' + r1(pts[0][1]);
+    for (var i = 1; i < pts.length - 1; i++) {
+      var mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2;
+      d += 'Q' + r1(pts[i][0]) + ' ' + r1(pts[i][1]) + ' ' + r1(mx) + ' ' + r1(my);
     }
-    var chrome = opts.chrome ? '<div class="pv-chrome"><i></i><i></i><i></i><span>' + esc(s.domain) + '</span></div>' : '';
-    return '<div class="pv pv-v' + v + '" style="--brand:' + s.color + ';--ink:' + UD.inkFor(s.color) + '" role="img" aria-label="Illustrated preview of the ' + esc(s.name) + ' website">' +
-      chrome + '<div class="pv-page">' + nav + hero + extra + '</div></div>';
+    var last = pts[pts.length - 1];
+    return d + 'L' + r1(last[0]) + ' ' + r1(last[1]);
+  }
+  function closeDown(d) { return d + 'L' + (W + 60) + ' ' + (H + 60) + 'L-60 ' + (H + 60) + 'Z'; }
+  function ridge(R, base, amp, peaks) {
+    var pts = [[-60, base - amp * 0.2 * R()]];
+    var step = (W + 120) / peaks;
+    for (var i = 0; i <= peaks * 2; i++) {
+      var x = -60 + (i * step) / 2 + (R() - 0.5) * step * 0.3;
+      var y = i % 2 ? base - amp * (0.45 + 0.55 * R()) : base - amp * 0.18 * R();
+      pts.push([x, y]);
+    }
+    pts.push([W + 60, base - amp * 0.2 * R()]);
+    return 'M' + pts.map(function (p) { return r1(p[0]) + ' ' + r1(p[1]); }).join('L') + 'L' + (W + 60) + ' ' + (H + 60) + 'L-60 ' + (H + 60) + 'Z';
+  }
+  function wave(R, base, amp, n) {
+    var pts = [];
+    var ph = R() * Math.PI * 2, len = (W + 120) / n;
+    for (var i = 0; i <= n * 4; i++) {
+      var x = -60 + (i * len) / 4;
+      pts.push([x, base + Math.sin(ph + (i / 4) * Math.PI) * amp * (0.6 + 0.4 * R())]);
+    }
+    return closeDown(smooth(pts));
+  }
+  function defs(seed, P, extra) {
+    return '<defs>' +
+      '<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + P.sky[0] + '"/><stop offset="1" stop-color="' + P.sky[1] + '"/></linearGradient>' +
+      '<filter id="paint" filterUnits="userSpaceOnUse" x="-80" y="-80" width="' + (W + 160) + '" height="' + (H + 160) + '">' +
+      '<feTurbulence type="fractalNoise" baseFrequency="0.011 0.028" numOctaves="3" seed="' + (seed % 97) + '"/>' +
+      '<feDisplacementMap in="SourceGraphic" scale="18" xChannelSelector="R" yChannelSelector="G"/></filter>' +
+      '<filter id="soft" filterUnits="userSpaceOnUse" x="-200" y="-200" width="' + (W + 400) + '" height="' + (H + 400) + '"><feGaussianBlur stdDeviation="26"/></filter>' +
+      '<filter id="haze" filterUnits="userSpaceOnUse" x="-300" y="-300" width="' + (W + 600) + '" height="' + (H + 600) + '"><feGaussianBlur stdDeviation="60"/></filter>' +
+      '<filter id="cloud" filterUnits="userSpaceOnUse" x="-100" y="-100" width="' + (W + 200) + '" height="' + (H + 200) + '">' +
+      '<feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="' + (seed % 89) + '"/><feDisplacementMap in="SourceGraphic" scale="26"/><feGaussianBlur stdDeviation="5"/></filter>' +
+      '<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" seed="' + (seed % 53) + '"/>' +
+      '<feColorMatrix values="0 0 0 0 0.35  0 0 0 0 0.3  0 0 0 0 0.26  0 0 0 1.1 -0.45"/></filter>' +
+      (extra || '') + '</defs>';
+  }
+  function sunGlow(P, cx, cy, r) {
+    return '<circle cx="' + r1(cx) + '" cy="' + r1(cy) + '" r="' + r1(r * 2.6) + '" fill="' + P.sun + '" opacity=".55" filter="url(#haze)"/>' +
+      '<circle cx="' + r1(cx) + '" cy="' + r1(cy) + '" r="' + r1(r) + '" fill="' + P.sun + '"/>';
+  }
+
+  var SCENES = [
+    function mountains(P, R) {
+      var cx = 140 + R() * 480, cy = 70 + R() * 70, out = '<rect width="' + W + '" height="' + H + '" fill="url(#sky)"/>' + sunGlow(P, cx, cy, 26 + R() * 18);
+      for (var k = 0; k < 4; k++) {
+        out += '<path d="' + ridge(R, H * (0.55 + k * 0.13), H * (0.34 - k * 0.06), 3 + k * 2) + '" fill="' + P.l[k] + '" filter="url(#paint)"/>';
+        if (k < 3) out += '<rect x="-40" y="' + r1(H * (0.52 + k * 0.13)) + '" width="' + (W + 80) + '" height="46" fill="' + P.sky[1] + '" opacity=".28" filter="url(#soft)"/>';
+      }
+      return out;
+    },
+    function hills(P, R) {
+      var cx = 120 + R() * 520, out = '<rect width="' + W + '" height="' + H + '" fill="url(#sky)"/>' + sunGlow(P, cx, H * (0.36 + R() * 0.1), 44 + R() * 24);
+      for (var k = 0; k < 4; k++) out += '<path d="' + wave(R, H * (0.56 + k * 0.12), 18 + R() * 22, 1 + R() * 2.2) + '" fill="' + P.l[k] + '" filter="url(#paint)"/>';
+      return out;
+    },
+    function sea(P, R) {
+      var hz = H * (0.56 + R() * 0.06), cx = 180 + R() * 400, rs = 34 + R() * 22, out = '';
+      out += '<rect width="' + W + '" height="' + H + '" fill="url(#sky)"/>' + sunGlow(P, cx, hz - rs * 0.35, rs);
+      if (R() > 0.35) out += '<path d="' + wave(R, hz - 6, 10, 0.6) + '" fill="' + P.l[2] + '" opacity=".8" filter="url(#paint)" transform="translate(' + (R() > 0.5 ? 260 : -300) + ' 0)"/>';
+      out += '<rect x="-40" y="' + r1(hz) + '" width="' + (W + 80) + '" height="' + r1(H - hz + 40) + '" fill="url(#seaG)"/>';
+      out += '<g filter="url(#glint)">';
+      for (var i = 0; i < 11; i++) {
+        var w = (rs * 2.2 - i * 4) * (0.55 + R() * 0.7);
+        out += '<rect x="' + r1(cx - w / 2 + (R() - 0.5) * 16) + '" y="' + r1(hz + 8 + i * 13) + '" width="' + r1(Math.max(w, 8)) + '" height="4" rx="2" fill="' + P.sun + '" opacity="' + r1(0.75 - i * 0.06) + '"/>';
+      }
+      out += '</g>';
+      for (var j = 0; j < 7; j++) {
+        var y = hz + 30 + R() * (H - hz - 40), x = R() * W;
+        out += '<path d="M' + r1(x) + ' ' + r1(y) + 'q22 -7 44 0t44 0" fill="none" stroke="' + P.l[0] + '" stroke-width="3" stroke-linecap="round" opacity=".45"/>';
+      }
+      return out;
+    },
+    function colourField(P, R) {
+      // Stacked soft-edged blocks of colour on a deeper ground, like a colour-field painting.
+      var ground = R() > 0.5 ? P.l[3] : P.l[2];
+      // Use the palette's mid-tones: very pale colours read as blank paper, very dark ones as mud.
+      var mids = [P.sky[0], P.l[0], P.l[1], P.sky[1]].filter(function (h) { var l = lum(h); return l > 0.32 && l < 0.9; });
+      if (mids.length < 2) mids = [P.l[0], P.l[1]];
+      var a = Math.floor(R() * mids.length), b = (a + 1 + Math.floor(R() * (mids.length - 1))) % mids.length;
+      var c = [mids[a], mids[b]];
+      var split = 0.5 + (R() - 0.5) * 0.14, mx = 38, my = 30;
+      var out = '<rect width="' + W + '" height="' + H + '" fill="' + ground + '"/>';
+      out += '<circle cx="' + r1(W * (0.3 + R() * 0.4)) + '" cy="' + r1(H * 0.45) + '" r="260" fill="' + P.sky[1] + '" opacity=".18" filter="url(#haze)"/>';
+      out += '<g filter="url(#block)">';
+      out += '<rect x="' + mx + '" y="' + my + '" width="' + (W - mx * 2) + '" height="' + r1(H * split - my - 12) + '" rx="14" fill="' + c[0] + '"/>';
+      out += '<rect x="' + mx + '" y="' + r1(H * split + 4) + '" width="' + (W - mx * 2) + '" height="' + r1(H - H * split - my - 4) + '" rx="14" fill="' + c[1] + '"/>';
+      out += '</g>';
+      out += '<rect x="' + (mx + 40) + '" y="' + r1(H * split - 10) + '" width="' + (W - mx * 2 - 80) + '" height="12" rx="6" fill="' + ground + '" opacity=".35" filter="url(#soft)"/>';
+      return out;
+    },
+    function clouds(P, R) {
+      var out = '<rect width="' + W + '" height="' + H + '" fill="url(#sky)"/>' + sunGlow(P, 100 + R() * 560, 60 + R() * 90, 22 + R() * 16);
+      for (var c = 0; c < 6; c++) {
+        var cx = R() * W, cy = 60 + R() * (H * 0.62), s = 0.6 + R() * 0.9;
+        out += '<g filter="url(#cloud)" opacity="' + r1(0.65 + R() * 0.3) + '">';
+        for (var e = 0; e < 5; e++) {
+          out += '<ellipse cx="' + r1(cx + (e - 2) * 34 * s + (R() - 0.5) * 20) + '" cy="' + r1(cy + (R() - 0.5) * 18 * s) + '" rx="' + r1((40 + R() * 30) * s) + '" ry="' + r1((20 + R() * 16) * s) + '" fill="' + (e % 2 ? P.sun : P.sky[1]) + '"/>';
+        }
+        out += '</g>';
+      }
+      out += '<path d="' + wave(R, H * 0.9, 12, 1.5) + '" fill="' + P.l[1] + '" filter="url(#paint)"/>';
+      out += '<path d="' + wave(R, H * 0.96, 8, 2) + '" fill="' + P.l[2] + '" filter="url(#paint)"/>';
+      return out;
+    },
+    function lake(P, R) {
+      // Mountains above a still lake that mirrors them.
+      var hz = H * (0.6 + R() * 0.05), cx = 140 + R() * 480, out = '';
+      out += '<rect width="' + W + '" height="' + H + '" fill="url(#sky)"/>' + sunGlow(P, cx, 60 + R() * 60, 22 + R() * 14);
+      var far = ridge(R, hz, H * 0.3, 3), near = ridge(R, hz, H * 0.17, 5);
+      out += '<path d="' + far + '" fill="' + P.l[1] + '" filter="url(#paint)"/>';
+      out += '<path d="' + near + '" fill="' + P.l[2] + '" filter="url(#paint)"/>';
+      out += '<rect x="-40" y="' + r1(hz) + '" width="' + (W + 80) + '" height="' + r1(H - hz + 40) + '" fill="url(#lakeG)"/>';
+      out += '<clipPath id="water"><rect x="-40" y="' + r1(hz) + '" width="' + (W + 80) + '" height="' + r1(H - hz + 40) + '"/></clipPath>';
+      out += '<g clip-path="url(#water)"><g transform="translate(0 ' + r1(hz * 2) + ') scale(1 -1)" opacity=".38" filter="url(#mirror)"><path d="' + far + '" fill="' + P.l[1] + '"/><path d="' + near + '" fill="' + P.l[2] + '"/></g></g>';
+      out += '<rect x="-40" y="' + r1(H - 4) + '" width="' + (W + 80) + '" height="60" fill="' + P.l[3] + '" opacity=".15"/>';
+      for (var j = 0; j < 6; j++) {
+        var y = hz + 14 + R() * (H - hz - 24), x = R() * (W - 120);
+        out += '<rect x="' + r1(x) + '" y="' + r1(y) + '" width="' + r1(60 + R() * 120) + '" height="3" rx="1.5" fill="' + P.sky[1] + '" opacity=".45"/>';
+      }
+      return out;
+    }
+  ];
+
+  var coverCache = {};
+  UD.cover = function (s) {
+    if (s.image) return s.image;
+    if (coverCache[s.slug]) return coverCache[s.slug];
+    var seed = UD.hash(s.slug);
+    var idx = s.idx != null ? s.idx : seed;
+    var P = PALETTES[(idx * 5 + Math.floor(idx / 12)) % PALETTES.length];
+    var scene = SCENES[(idx + Math.floor(idx / 6)) % SCENES.length];
+    var R = UD.rng(seed);
+    var sea = '<linearGradient id="seaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + P.l[1] + '"/><stop offset="1" stop-color="' + P.l[3] + '"/></linearGradient>' +
+      '<linearGradient id="lakeG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + P.sky[1] + '"/><stop offset="1" stop-color="' + P.l[0] + '"/></linearGradient>' +
+      '<filter id="mirror" filterUnits="userSpaceOnUse" x="-80" y="-80" width="' + (W + 160) + '" height="' + (H + 400) + '"><feGaussianBlur stdDeviation="2.5 1"/></filter>' +
+      '<filter id="block" filterUnits="userSpaceOnUse" x="-80" y="-80" width="' + (W + 160) + '" height="' + (H + 160) + '">' +
+      '<feTurbulence type="fractalNoise" baseFrequency="0.02 0.05" numOctaves="3" seed="' + (seed % 71) + '"/><feDisplacementMap in="SourceGraphic" scale="16" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="2.2"/></filter>' +
+      '<filter id="glint" filterUnits="userSpaceOnUse" x="-80" y="-80" width="' + (W + 160) + '" height="' + (H + 160) + '"><feGaussianBlur stdDeviation="1.4"/></filter>';
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid slice">' +
+      defs(seed, P, sea) + scene(P, R) +
+      '<rect width="' + W + '" height="' + H + '" filter="url(#grain)" opacity=".5"/></svg>';
+    return (coverCache[s.slug] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
   };
 
   /* ------------------------------------------------------------------
-   * Reusable pieces of markup
+   * Reusable markup
    * ------------------------------------------------------------------ */
   UD.startupUrl = function (s) { return 'startup.html?s=' + encodeURIComponent(s.slug); };
   UD.investorUrl = function (inv) { return 'investor.html?i=' + encodeURIComponent(inv.slug); };
-
-  UD.saveBtn = function (s, withText) {
-    var on = UD.saved.has(s.slug);
-    if (withText) {
-      return '<button class="btn" type="button" data-save="' + s.slug + '" data-name="' + UD.esc(s.name) + '" data-text="1" aria-pressed="' + on + '">' +
-        UD.icon('heart', 'icon-sm') + '<span>' + (on ? 'Saved' : 'Save') + '</span></button>';
-    }
-    return '<button class="save-btn" type="button" data-save="' + s.slug + '" data-name="' + UD.esc(s.name) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Remove ' + UD.esc(s.name) + ' from saved' : 'Save ' + UD.esc(s.name)) + '">' + UD.icon('heart') + '</button>';
+  UD.metaLine = function (s) {
+    return [s.industryObj ? s.industryObj.short : '', s.stage, s.workplaceLabel, 'Based in ' + s.city].filter(Boolean).join(' · ');
   };
+  UD.featuredBadge = function (s) { return s.featured ? '<span class="badge"><span aria-hidden="true">★</span> Featured</span>' : ''; };
 
   UD.card = function (s) {
     var esc = UD.esc;
-    return '<article class="card">' + UD.preview(s) +
-      '<div class="card-body"><div class="card-top">' + UD.logo(s) +
-      '<a class="card-link card-name" href="' + UD.startupUrl(s) + '">' + esc(s.name) + '</a>' + UD.saveBtn(s) + '</div>' +
-      '<p class="card-tagline">' + esc(s.tagline) + '</p>' +
-      '<div class="card-meta"><span class="meta strong">' + esc(s.stage) + ' · ' + UD.money(s.latest.amount) + '</span>' +
-      '<span class="meta">' + UD.icon('pin') + esc(s.city) + '</span>' +
-      '<span class="meta">' + esc(s.industryObj ? s.industryObj.short : '') + '</span></div></div></article>';
+    return '<article class="card">' +
+      '<div class="card-img"><img src="' + UD.cover(s) + '" alt="" loading="lazy" decoding="async" width="760" height="400"></div>' +
+      '<div class="card-title"><h3 class="card-name"><a class="card-link" href="' + UD.startupUrl(s) + '">' + esc(s.name) + '</a></h3>' + UD.featuredBadge(s) + '</div>' +
+      '<p class="card-desc">' + esc(s.tagline) + '</p>' +
+      '<p class="card-meta">' + esc(UD.metaLine(s)) + '</p></article>';
   };
 
   UD.investorLinks = function (slugs) {
@@ -302,56 +427,114 @@
     return '<div class="empty"><h3>' + UD.esc(title) + '</h3><p>' + UD.esc(text) + '</p>' + (action || '') + '</div>';
   };
 
-  UD.newsletter = function () {
-    return '<section class="newsletter" aria-labelledby="nl-title"><div><h2 id="nl-title">One email a week. Every new round.</h2>' +
-      '<p>A short Friday digest of the companies added to the gallery, grouped by what they build. Easy to skim, easy to leave.</p></div>' +
-      '<form data-newsletter novalidate><label class="sr-only" for="nl-email">Email address</label>' +
-      '<input id="nl-email" name="email" type="email" placeholder="you@company.com" autocomplete="email" required>' +
-      '<button class="btn btn-accent" type="submit">Subscribe</button><p class="nl-msg" role="status" aria-live="polite"></p></form></section>';
+  /** Three rows of funding pills that loop forever (rows 1 and 3 left, row 2 right). */
+  UD.ticker = function (items, opts) {
+    opts = opts || {};
+    var rows = 3, loops = opts.loops || [72, 86, 78];
+    var per = Math.ceil(items.length / rows);
+    function pill(x, hidden) {
+      var s = x.startup, r = x.round;
+      return '<a class="fpill" href="' + UD.startupUrl(s) + '"' + (hidden ? ' tabindex="-1"' : '') + '>' + UD.logo(s) +
+        '<span>' + UD.esc(s.name) + ' <span class="dot">·</span> ' + UD.money(r.amount) + ' ' + UD.esc(r.stage) + ' <span class="dot">·</span> ' + UD.shortDate(r.date) + '</span></a>';
+    }
+    var html = '<section class="ticker" aria-label="Recent funding rounds">';
+    for (var i = 0; i < rows; i++) {
+      var chunk = items.slice(i * per, (i + 1) * per);
+      if (!chunk.length) continue;
+      while (chunk.length < 12) chunk = chunk.concat(chunk); // keep each row wider than the screen
+      html += '<div class="ticker-row' + (i % 2 ? ' reverse' : '') + '" style="--loop:' + loops[i % loops.length] + 's">' +
+        '<div class="ticker-track"><div class="ticker-group">' + chunk.map(function (x) { return pill(x, false); }).join('') + '</div>' +
+        '<div class="ticker-group" aria-hidden="true">' + chunk.map(function (x) { return pill(x, true); }).join('') + '</div></div></div>';
+    }
+    return html + '</section>';
   };
 
   /* ------------------------------------------------------------------
-   * Saved startups (stored in this browser only)
+   * Filter sheet: floating "Filter" pill + a soft rounded dialog.
+   * cfg = { id, title, noun:[one, many], search, groups:[{key,label,options:[{value,label}]}],
+   *         items, test(item, state), state, onChange(state) }
    * ------------------------------------------------------------------ */
-  var SAVED_KEY = 'uptodate:saved';
-  function loadSaved() {
-    try { var v = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]'); return Array.isArray(v) ? v.filter(function (x) { return UD.startupBySlug[x]; }) : []; }
-    catch (e) { return []; }
-  }
-  var saved = loadSaved();
-  UD.saved = {
-    has: function (slug) { return saved.indexOf(slug) > -1; },
-    list: function () { return saved.slice(); },
-    count: function () { return saved.length; },
-    toggle: function (slug) {
-      var i = saved.indexOf(slug);
-      if (i > -1) saved.splice(i, 1); else saved.push(slug);
-      try { localStorage.setItem(SAVED_KEY, JSON.stringify(saved)); } catch (e) { /* private mode */ }
-      syncSaved();
-      document.dispatchEvent(new CustomEvent('ud:saved', { detail: { slug: slug, saved: i < 0 } }));
-      return i < 0;
+  UD.filterSheet = function (cfg) {
+    var esc = UD.esc;
+    var state = cfg.state;
+    var keys = cfg.groups.map(function (g) { return g.key; });
+    var id = cfg.id || 'filters';
+
+    document.body.insertAdjacentHTML('beforeend',
+      '<button class="fab" type="button" id="' + id + '-fab" aria-haspopup="dialog" aria-controls="' + id + '">' + UD.icon('filter') + 'Filter<span class="fab-count" hidden></span></button>' +
+      '<dialog class="sheet" id="' + id + '" aria-labelledby="' + id + '-title">' +
+      '<div class="sheet-head"><h2 id="' + id + '-title">' + esc(cfg.title) + '</h2><button class="icon-btn" type="button" data-close aria-label="Close filters">' + UD.icon('close') + '</button></div>' +
+      '<div class="sheet-body">' +
+      (cfg.search ? '<div class="search-field">' + UD.icon('search') + '<label class="sr-only" for="' + id + '-q">Search</label><input class="input" id="' + id + '-q" type="search" placeholder="' + esc(cfg.search) + '" autocomplete="off"></div>' : '') +
+      '<div data-groups style="display:grid;gap:22px"></div></div>' +
+      '<div class="sheet-foot"><button class="text-btn" type="button" data-clear>Clear all</button><button class="btn btn-primary" type="button" data-close data-apply></button></div></dialog>');
+
+    var fab = document.getElementById(id + '-fab');
+    var dlg = document.getElementById(id);
+    var q = document.getElementById(id + '-q');
+    var groupsEl = dlg.querySelector('[data-groups]');
+
+    function count(st) { return cfg.items.filter(function (it) { return cfg.test(it, st); }).length; }
+    function activeCount() { return keys.filter(function (k) { return state[k]; }).length + (state.q ? 1 : 0); }
+
+    function render() {
+      groupsEl.innerHTML = cfg.groups.map(function (g) {
+        return '<div><div class="group-label" id="' + id + '-' + g.key + '">' + esc(g.label) + '</div><div class="chips" role="group" aria-labelledby="' + id + '-' + g.key + '">' +
+          g.options.map(function (o) {
+            var on = state[g.key] === o.value;
+            var probe = Object.assign({}, state); probe[g.key] = o.value;
+            var n = count(probe);
+            return '<button class="chip" type="button" data-key="' + g.key + '" data-value="' + esc(o.value) + '" aria-pressed="' + on + '"' + (!n && !on ? ' disabled' : '') + '>' +
+              esc(o.label) + ' <span class="n">' + n + '</span></button>';
+          }).join('') + '</div></div>';
+      }).join('');
+      var n = count(state);
+      dlg.querySelector('[data-apply]').textContent = 'Show ' + UD.plural(n, cfg.noun[0], cfg.noun[1]);
+      var a = activeCount();
+      var badge = fab.querySelector('.fab-count');
+      badge.hidden = !a;
+      badge.textContent = a;
+      fab.setAttribute('aria-label', a ? 'Filter, ' + a + ' active' : 'Filter');
     }
-  };
-  function syncSaved() {
-    document.querySelectorAll('[data-save]').forEach(function (b) {
-      var on = UD.saved.has(b.getAttribute('data-save'));
-      var name = b.getAttribute('data-name') || '';
-      b.setAttribute('aria-pressed', String(on));
-      if (b.hasAttribute('data-text')) {
-        var span = b.querySelector('span'); if (span) span.textContent = on ? 'Saved' : 'Save';
-      } else {
-        b.setAttribute('aria-label', on ? 'Remove ' + name + ' from saved' : 'Save ' + name);
+
+    function changed() { render(); cfg.onChange(state); }
+
+    fab.addEventListener('click', function () { render(); dlg.showModal(); });
+    // Escape always closes the sheet (a search box would otherwise swallow it to clear its text).
+    dlg.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); dlg.close(); }
+    });
+    dlg.addEventListener('click', function (e) {
+      if (e.target === dlg) { dlg.close(); return; }
+      if (e.target.closest('[data-close]')) { dlg.close(); return; }
+      if (e.target.closest('[data-clear]')) { keys.forEach(function (k) { state[k] = ''; }); state.q = ''; if (q) q.value = ''; changed(); return; }
+      var chip = e.target.closest('.chip');
+      if (chip && !chip.disabled) {
+        var k = chip.getAttribute('data-key'), v = chip.getAttribute('data-value');
+        state[k] = state[k] === v ? '' : v;
+        changed();
       }
     });
-    document.querySelectorAll('[data-saved-count]').forEach(function (el) {
-      el.textContent = String(saved.length);
-      el.hidden = saved.length === 0;
-    });
-  }
-  UD.syncSaved = syncSaved;
-  window.addEventListener('storage', function (e) {
-    if (e.key === SAVED_KEY) { saved = loadSaved(); syncSaved(); document.dispatchEvent(new CustomEvent('ud:saved', { detail: {} })); }
-  });
+    if (q) {
+      q.value = state.q || '';
+      q.addEventListener('input', UD.debounce(function () { state.q = q.value.trim(); changed(); }, 140));
+    }
+    render();
+    return {
+      open: function () { render(); dlg.showModal(); },
+      clear: function () { keys.forEach(function (k) { state[k] = ''; }); state.q = ''; if (q) q.value = ''; changed(); },
+      clearKey: function (k) { state[k] = ''; if (k === 'q' && q) q.value = ''; changed(); },
+      active: activeCount,
+      render: render
+    };
+  };
+
+  /** "Showing 5 of 40 startups · Clear filters" — only shown while filters are active. */
+  UD.resultLine = function (el, shown, total, noun, sheet) {
+    if (!sheet.active()) { el.innerHTML = ''; return; }
+    el.innerHTML = '<span>Showing ' + shown + ' of ' + UD.plural(total, noun[0], noun[1]) + '</span><button class="text-btn" type="button" data-clear-filters>Clear filters</button>';
+    el.querySelector('[data-clear-filters]').onclick = function () { sheet.clear(); };
+  };
 
   /* ------------------------------------------------------------------
    * Toast + clipboard
@@ -386,116 +569,91 @@
   /* ------------------------------------------------------------------
    * Site chrome
    * ------------------------------------------------------------------ */
-  var NAV = [
-    ['index.html', 'Startups', 'startups'],
-    ['categories.html', 'Categories', 'categories'],
-    ['investors.html', 'Investors', 'investors'],
-    ['jobs.html', 'Jobs', 'jobs'],
-    ['news.html', 'Funding feed', 'news'],
-    ['about.html', 'About', 'about']
-  ];
-  var BRAND = '<a class="brand" href="index.html" aria-label="UptoDate home">' +
-    '<svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" style="fill:var(--accent)"/>' +
-    '<path d="M10.5 21.5 21 11M13.5 10.5H21.5V18.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
-    '<span class="brand-word">Upto<b>Date</b></span></a>';
+  var LOGO = '<svg class="logo-mark" viewBox="5 2 46 46" aria-hidden="true">' +
+    '<path d="M28.6 14.2c-.4-4.6 2.4-8.6 7.6-9.7 1.1 5.3-2 9.2-7.6 9.7z" fill="#F7A3C9"/>' +
+    '<path d="M28 13.8c10.4 0 18.6 6.6 19.4 16.4.9 10.6-6.6 17.6-19.4 17.6S7.7 40.8 8.6 30.2C9.4 20.4 17.6 13.8 28 13.8z" fill="#F2509B"/>' +
+    '<ellipse cx="21.2" cy="29.4" rx="2.5" ry="3" fill="#FFF8FB"/><ellipse cx="34.8" cy="29.4" rx="2.5" ry="3" fill="#FFF8FB"/>' +
+    '<path d="M23.2 36.2c2.8 2.6 6.8 2.6 9.6 0" fill="none" stroke="#FFF8FB" stroke-width="2.6" stroke-linecap="round"/>' +
+    '<ellipse cx="16.6" cy="35" rx="2.6" ry="1.6" fill="#FF86BC" opacity=".8"/><ellipse cx="39.4" cy="35" rx="2.6" ry="1.6" fill="#FF86BC" opacity=".8"/></svg>';
+  UD.logoMark = LOGO;
+
+  var NAV = [['index.html', 'Explore', 'explore'], ['jobs.html', 'Jobs', 'jobs'], ['news.html', 'News', 'news']];
 
   function headerHTML(active) {
-    var links = NAV.map(function (n) {
-      return '<a href="' + n[0] + '"' + (n[2] === active ? ' aria-current="page"' : '') + '>' + n[1] + '</a>';
-    }).join('');
     return '<a class="skip-link" href="#main">Skip to content</a>' +
-      '<div class="demo-banner">Demo build: every startup, founder and investor on this site is fictional. <a href="about.html#data">Why?</a></div>' +
-      '<header class="site-header"><div class="container header-inner">' + BRAND +
-      '<nav class="nav" aria-label="Main">' + links + '</nav>' +
-      '<div class="header-actions">' +
-      '<a class="icon-btn" href="index.html?saved=1" aria-label="Saved startups" title="Saved startups">' + UD.icon('heart') + '<span class="badge-dot" data-saved-count hidden>0</span></a>' +
-      '<button class="icon-btn theme-btn" type="button" data-theme-toggle aria-label="Toggle dark mode" title="Toggle dark mode">' + UD.icon('sun', 'icon sun') + UD.icon('moon', 'icon moon') + '</button>' +
-      '<a class="btn btn-primary btn-sm submit-link" href="submit.html">' + UD.icon('plus', 'icon-sm') + 'Submit a startup</a>' +
-      '<button class="icon-btn menu-btn" type="button" data-menu-toggle aria-expanded="false" aria-controls="mobile-nav" aria-label="Open menu">' + UD.icon('menu') + '</button>' +
-      '</div></div>' +
-      '<nav class="container mobile-nav" id="mobile-nav" aria-label="Mobile">' + links + '<a href="submit.html">Submit a startup</a></nav></header>';
+      '<header class="site-header wrap">' +
+      '<a class="logo-link" href="index.html" aria-label="UptoDate home">' + LOGO + '</a>' +
+      '<nav class="seg" aria-label="Main">' + NAV.map(function (n) {
+        return '<a href="' + n[0] + '"' + (n[2] === active ? ' aria-current="page"' : '') + '>' + n[1] + '</a>';
+      }).join('') + '</nav>' +
+      '<div class="header-cta"><button class="btn btn-primary" type="button" data-join>Join for free</button></div>' +
+      '</header>';
   }
 
   function footerHTML() {
-    var topInd = UD.industries.slice().sort(function (a, b) { return b.startups.length - a.startups.length; }).slice(0, 5);
-    return '<footer class="site-footer"><div class="container"><div class="footer-grid">' +
-      '<div class="footer-about">' + BRAND + '<p>A hand-built directory of young companies that have just closed a round, the investors behind them and the roles they are hiring for.</p></div>' +
-      '<div><h4>Browse</h4><ul><li><a href="index.html">All startups</a></li><li><a href="categories.html">Categories</a></li><li><a href="investors.html">Investors</a></li><li><a href="jobs.html">Jobs</a></li><li><a href="news.html">Funding feed</a></li></ul></div>' +
-      '<div><h4>Industries</h4><ul>' + topInd.map(function (i) { return '<li><a href="index.html?industry=' + i.slug + '">' + UD.esc(i.name) + '</a></li>'; }).join('') + '</ul></div>' +
-      '<div><h4>Project</h4><ul><li><a href="about.html">About</a></li><li><a href="about.html#credits">Credits &amp; sources</a></li><li><a href="submit.html">Submit a startup</a></li><li><a href="index.html?saved=1">Saved startups</a></li></ul></div>' +
-      '</div><div class="footer-bottom"><span>© ' + new Date().getFullYear() + ' UptoDate. Original code, copy and artwork; sample data is fictional.</span>' +
-      '<span>Concept inspired by <a href="https://startups.gallery/" target="_blank" rel="noopener">startups.gallery</a>. Not affiliated.</span></div></div></footer>';
+    return '<footer class="site-footer">' +
+      '<a class="footer-brand" href="index.html">' + LOGO + 'UptoDate</a>' +
+      '<p class="footer-tag">A calm, hand-picked gallery of young companies that have just raised, the people backing them and the roles they are hiring for.</p>' +
+      '<nav class="footer-links" aria-label="Footer">' +
+      '<a href="index.html">Explore</a><a href="jobs.html">Jobs</a><a href="news.html">News</a><a href="investors.html">Investors</a>' +
+      '<a href="submit.html">Submit a startup</a><a href="about.html">About &amp; credits</a></nav>' +
+      '<p class="footer-note">Every company, person and figure on this site is fictional demo data. Concept inspired by ' +
+      '<a href="https://startups.gallery/" target="_blank" rel="noopener">startups.gallery</a>; not affiliated. © ' + new Date().getFullYear() + ' UptoDate.</p>' +
+      '</footer>';
+  }
+
+  function joinHTML() {
+    return '<dialog class="sheet center" id="join" aria-labelledby="join-title">' +
+      '<div class="sheet-head"><h2 id="join-title">Join UptoDate</h2><button class="icon-btn" type="button" data-close aria-label="Close">' + UD.icon('close') + '</button></div>' +
+      '<form class="sheet-body" id="join-form" novalidate>' +
+      '<p class="secondary">A short weekly note with the newest companies in the gallery and the roles they are hiring for. Free, and easy to leave.</p>' +
+      '<div class="field"><label for="join-email">Email address</label><input class="input" id="join-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required autofocus>' +
+      '<p class="field-error" id="join-error" role="alert"></p></div></form>' +
+      '<div class="sheet-foot"><span class="muted" style="font-size:14px">Demo only: nothing is sent or stored.</span>' +
+      '<button class="btn btn-primary" type="submit" form="join-form">Join for free</button></div></dialog>';
   }
 
   /* ------------------------------------------------------------------
-   * Global behaviour (event delegation)
+   * Global behaviour
    * ------------------------------------------------------------------ */
-  function setTheme(t) {
-    document.documentElement.setAttribute('data-theme', t);
-    try { localStorage.setItem('uptodate:theme', t); } catch (e) { /* ignore */ }
-  }
-
   document.addEventListener('click', function (e) {
-    var t = e.target;
-    var save = t.closest('[data-save]');
-    if (save) {
-      e.preventDefault();
-      var on = UD.saved.toggle(save.getAttribute('data-save'));
-      save.classList.remove('pop'); void save.offsetWidth; save.classList.add('pop');
-      UD.toast((on ? 'Saved ' : 'Removed ') + save.getAttribute('data-name'));
+    if (e.target.closest('[data-join]')) {
+      var d = document.getElementById('join');
+      if (d && !d.open) { d.showModal(); }
       return;
     }
-    if (t.closest('[data-theme-toggle]')) {
-      setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
-      return;
-    }
-    var menu = t.closest('[data-menu-toggle]');
-    if (menu) {
-      var header = menu.closest('.site-header');
-      var open = header.classList.toggle('open');
-      menu.setAttribute('aria-expanded', String(open));
-      menu.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-      menu.innerHTML = UD.icon(open ? 'close' : 'menu');
-      return;
-    }
-    var cp = t.closest('[data-copy]');
+    var cp = e.target.closest('[data-copy]');
     if (cp) {
-      var text = cp.getAttribute('data-copy') || window.location.href;
-      UD.copy(text).then(function () { UD.toast(cp.getAttribute('data-copied') || 'Link copied'); }, function () { UD.toast('Could not copy — select and copy manually'); });
+      UD.copy(cp.getAttribute('data-copy') || window.location.href).then(
+        function () { UD.toast(cp.getAttribute('data-copied') || 'Link copied'); },
+        function () { UD.toast('Could not copy. Select the text and copy it manually.'); });
     }
   });
 
-  document.addEventListener('submit', function (e) {
-    var form = e.target;
-    if (!form.hasAttribute('data-newsletter')) return;
-    e.preventDefault();
-    var input = form.querySelector('input[type=email]');
-    var msg = form.querySelector('.nl-msg');
-    var ok = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(input.value.trim());
-    input.setAttribute('aria-invalid', String(!ok));
-    if (!ok) { msg.textContent = 'Please enter a valid email address.'; input.focus(); return; }
-    // Demo only: nothing is stored or sent. See README → "Making it real".
-    msg.textContent = 'Thanks! This is a demo, so no email was sent or stored.';
-    form.reset();
-  });
-
-  document.addEventListener('keydown', function (e) {
-    if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
-    var tag = (document.activeElement && document.activeElement.tagName) || '';
-    if (/INPUT|TEXTAREA|SELECT/.test(tag) || (document.activeElement && document.activeElement.isContentEditable)) return;
-    var search = document.querySelector('[data-search]');
-    if (search) { e.preventDefault(); search.focus(); }
-  });
-
-  /* ------------------------------------------------------------------
-   * Mount chrome around <main id="main">
-   * ------------------------------------------------------------------ */
   UD.setTitle = function (t) { document.title = t ? t + ' · UptoDate' : 'UptoDate'; };
+
   (function mount() {
     var main = document.getElementById('main');
     if (!main) return;
     main.insertAdjacentHTML('beforebegin', headerHTML(document.body.getAttribute('data-page')));
     main.insertAdjacentHTML('afterend', footerHTML());
-    syncSaved();
+    document.body.insertAdjacentHTML('beforeend', joinHTML());
+
+    var join = document.getElementById('join');
+    join.addEventListener('click', function (e) {
+      if (e.target === join || e.target.closest('[data-close]')) join.close();
+    });
+    document.getElementById('join-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var input = document.getElementById('join-email');
+      var err = document.getElementById('join-error');
+      var ok = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(input.value.trim());
+      input.setAttribute('aria-invalid', String(!ok));
+      if (!ok) { err.textContent = 'Please enter a valid email address.'; input.focus(); return; }
+      // Demo only: the address is not sent or stored anywhere. See README → "Making the demo features real".
+      err.textContent = '';
+      this.innerHTML = '<p style="font-size:18px;font-weight:700">Thanks, you’re on the list.</p><p class="secondary">This is a demo build, so nothing was actually sent or saved.</p>';
+      join.querySelector('[type=submit]').outerHTML = '<button class="btn" type="button" data-close>Close</button>';
+    });
   })();
 })();

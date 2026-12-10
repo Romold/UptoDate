@@ -4,39 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Investors · UptoDate</title>
-  <meta name="description" content="The funds, accelerators and angel networks behind the startups in the gallery.">
-  <meta name="theme-color" content="#f7f6f3">
+  <meta name="description" content="The funds, accelerators and angel networks behind the startups in the gallery, with their portfolios and deal history.">
+  <meta name="theme-color" content="#FAFAFA">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/css/styles.css">
-  <script>
-    /* Apply the saved or system colour theme before first paint. */
-    (function () { try { var t = localStorage.getItem('uptodate:theme'); if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
-  </script>
 </head>
 <body data-page="investors">
-  <main id="main" class="container">
-    <header class="page-head">
-      <h1>Investors</h1>
-      <p class="lede">The funds, accelerators and angel networks behind the companies in the gallery, with every round they joined.</p>
-    </header>
-    <div class="toolbar">
-      <div class="search search-sm" role="search">
-        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
-        <label class="sr-only" for="q">Search investors</label>
-        <input id="q" data-search type="search" placeholder="Search investors" autocomplete="off">
-      </div>
-      <div class="chips wrap" id="type-chips" role="group" aria-label="Filter by investor type"></div>
-      <span class="spacer"></span>
-      <label class="sr-only" for="f-sort">Sort by</label>
-      <select class="select" id="f-sort">
-        <option value="active">Sort: Most companies</option>
-        <option value="leads">Sort: Most leads</option>
-        <option value="recent">Sort: Latest deal</option>
-        <option value="name">Sort: A–Z</option>
-      </select>
-    </div>
-    <div class="result-line" id="result-line" aria-live="polite"></div>
-    <section class="grid grid-sm" id="grid" aria-label="Investors"></section>
+  <main id="main">
+    <section class="hero page-hero">
+      <h1>The people writing the cheques</h1>
+      <p class="sub" id="hero-sub">Funds, accelerators and angel networks that backed the companies in the gallery, and what they tend to look for.</p>
+    </section>
+    <section class="wrap" aria-labelledby="list-title" style="padding-top:20px">
+      <h2 class="sr-only" id="list-title">Investors</h2>
+      <div class="result-line" id="result-line" aria-live="polite"></div>
+      <div class="inv-grid" id="grid"></div>
+    </section>
   </main>
   <script src="assets/js/data.js"></script>
   <script src="assets/js/core.js"></script>

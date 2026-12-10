@@ -1,11 +1,12 @@
 # UptoDate
 
-A visual directory of startups that have just raised money. Browse what each company builds, who backed it, and where it is hiring.
+A calm, hand-picked gallery of startups that have just raised money. Browse what each company builds, who backed it and where it is hiring.
 
-![The UptoDate gallery](docs/screenshot-gallery.png)
+![The UptoDate Explore page: headline, funding ticker and startup cards](docs/screenshot-gallery.jpg)
 
+- **Soft and friendly design.** Neutral surfaces, rounded shapes, very soft shadows and plenty of white space. The colour comes from painted cover images.
 - **Plain HTML, CSS and JavaScript.** No framework, no build step, no dependencies.
-- **Works offline.** It makes no network requests at all, not even for fonts.
+- **Works offline.** The font is bundled and the site makes no network requests.
 - **Opens anywhere.** Double-click `index.html`, or run the built-in local server.
 
 > **Heads-up: the content is fictional.** Every startup, founder, investor, job and funding round in the demo data was invented for this project, so no real company is misrepresented. See [Replacing the demo data](#replacing-the-demo-data) to use real listings, and [SOURCES.md](SOURCES.md) for credits and the originality notes.
@@ -15,6 +16,7 @@ A visual directory of startups that have just raised money. Browse what each com
 ## Contents
 
 1. [What's inside](#whats-inside)
+   - [The design](#the-design)
 2. [Quick start](#quick-start)
 3. [Step-by-step setup on a brand-new computer](#step-by-step-setup-on-a-brand-new-computer)
    - [Step 1: Get the project files](#step-1-get-the-project-files)
@@ -33,18 +35,34 @@ A visual directory of startups that have just raised money. Browse what each com
 
 ## What's inside
 
+The header has three tabs, **Explore**, **Jobs** and **News**, plus a **Join for free** button. The other pages are linked from the footer.
+
 | Page | What it does |
 | --- | --- |
-| **Startups** (`index.html`) | Gallery of every company with an illustrated website preview. Search, filter by industry, city, stage or investor, sort, page through results, and save favourites. Filters are kept in the address bar so a filtered view can be shared. |
-| **Startup profile** (`startup.html?s=…`) | About, funding history timeline, investors (who led what), founders, open roles, key facts and similar companies. |
-| **Categories** (`categories.html`) | Browse by industry, city or funding stage. |
-| **Investors** (`investors.html`, `investor.html?i=…`) | Every fund, accelerator and angel network, plus a profile page with portfolio and deal history. |
-| **Jobs** (`jobs.html`) | All open roles across the gallery, filterable by department, industry and remote policy. |
-| **Funding feed** (`news.html`) | Every round, newest first, grouped by month with totals. |
+| **Explore** (`index.html`) | The gallery. A headline, three slowly scrolling rows of recent funding rounds, then a grid of company cards, each with a painted cover image, name, one-line description and a meta line such as "AI · Seed · Onsite · Based in San Francisco". |
+| **Startup profile** (`startup.html?s=…`) | Cover image, about, key facts, funding history, founders, investors (who led what), open roles and similar companies. |
+| **Jobs** (`jobs.html`) | Every open role across the gallery, newest funding first. |
+| **News** (`news.html`) | Every funding round, month by month, with the lead investor and who joined them. |
+| **Investors** (`investors.html`, `investor.html?i=…`) | Every fund, accelerator and angel network, plus a profile with portfolio and deal history. |
 | **Submit a startup** (`submit.html`) | A validated form that turns a suggestion into a ready-to-paste data entry (stored in your browser only). |
 | **About** (`about.html`) | What the project is, why the data is fictional, credits and sources. |
 
-Also included: dark mode (follows your system setting, with a toggle), a mobile layout, keyboard support (press <kbd>/</kbd> to jump to search), and a custom 404 page.
+![A startup profile page with its cover image, details and funding history](docs/screenshot-startup.jpg)
+
+On Explore, Jobs, News and Investors, a floating **Filter** button sits at the bottom centre of the screen. It opens a rounded sheet with a search box and filter chips (industry, stage and location; team and workplace on Jobs; type and focus on Investors). Each chip shows how many results it would leave, and active filters are kept in the address bar so a filtered view can be shared.
+
+Also included: a mobile layout, keyboard and screen-reader support, a "Join for free" sign-up dialog (demo only) and a custom 404 page.
+
+### The design
+
+The look follows a written style brief from the project owner: soft, calm and airy.
+
+- **Colours, sizes and motion are CSS variables** at the top of `assets/css/styles.css` (`--bg`, `--text`, `--accent-blue`, `--shadow-soft`, `--radius-card` and so on). Change them there to restyle the whole site.
+- **Font:** [Nunito](https://github.com/googlefonts/nunito), bundled in `assets/fonts/` (SIL Open Font License), with Figtree and Rubik as fallbacks.
+- **Colour sparingly:** blue is used only for the main button and pink only for the logo. Everything else is neutral, so the cover images carry the colour.
+- **Funding ticker:** three rows of pills that loop slowly in alternating directions, built with CSS animation. Hover over a row to pause it.
+- **Cover images** are painted by code (`UD.cover` in `assets/js/core.js`): each company gets a landscape, seascape, lake, cloudy sky, rolling hills or colour field from a hand-picked palette, with brushy edges and a little grain. Set `image` on a startup to use your own picture instead.
+- **Accessibility:** soft blue focus rings for keyboard users, and if your system asks for reduced motion the ticker stops and becomes a row you can scroll.
 
 ---
 
@@ -128,7 +146,7 @@ You need a copy of this folder on the computer. Pick **one** of these options.
 
 ### Step 2: Open the site with nothing installed
 
-Double-click **`index.html`** in the folder. It opens in your default browser and everything works: search, filters, profiles, saved startups, dark mode and the submit form.
+Double-click **`index.html`** in the folder. It opens in your default browser and everything works: the ticker, filters and search, profiles, the join dialog and the submit form.
 
 **One small limitation:** when a page is opened straight from a file, some browsers won't keep filters in the address bar, so you can't copy a link to a filtered view. The local server in Step 3 fixes that, and it's also closer to how the site behaves once it's online.
 
@@ -295,22 +313,22 @@ If port 3000 is already busy, the server automatically tries 3001, 3002 and so o
 
 ```text
 UptoDate/
-├── index.html            Startups gallery (home page)
+├── index.html            Explore: hero, funding ticker and startup gallery (home page)
 ├── startup.html          Startup profile         (startup.html?s=<slug>)
+├── jobs.html             Jobs board
+├── news.html             Funding rounds by month
 ├── investors.html        Investor directory
 ├── investor.html         Investor profile        (investor.html?i=<slug>)
-├── categories.html       Browse by industry, city and stage
-├── jobs.html             Jobs board
-├── news.html             Funding feed
 ├── submit.html           Submit-a-startup form
 ├── about.html            About, credits & sources
 ├── 404.html              "Page not found" page
 ├── assets/
-│   ├── css/styles.css    All styling (light + dark themes)
-│   ├── img/favicon.svg   Site icon
+│   ├── css/styles.css    All styling; design tokens (colours, sizes, motion) at the top
+│   ├── fonts/            Nunito font files + OFL.txt licence
+│   ├── img/favicon.svg   Site icon (the pink logo)
 │   └── js/
 │       ├── data.js       ← ALL CONTENT LIVES HERE (demo data)
-│       ├── core.js       Shared helpers, header/footer, generated logos and previews
+│       ├── core.js       Shared helpers, header/footer, cover art, ticker, cards, filter sheet
 │       └── pages/        One small script per page
 ├── scripts/check.js      Data and link validator (npm run check)
 ├── server.js             Zero-dependency local web server (npm start)
@@ -338,8 +356,10 @@ All content is in **`assets/js/data.js`**. Each startup looks like this:
   city: "San Francisco",             // must be in the `cities` map
   founded: 2025,
   team: 14,
-  color: "#6d4aff",                  // brand colour for the logo and preview
+  color: "#6d4aff",                  // brand colour for the small company icon
   domain: "lumenloop.example",       // a real domain becomes a working "Visit" button
+  featured: true,                    // optional: shows a yellow "★ Featured" badge
+  image: "assets/img/lumenloop.jpg", // optional: your own cover image (about 1.9:1); otherwise one is painted
   tagline: "Test harness for teams shipping AI agents",
   about: "Two or three sentences in your own words…",
   tags: ["Agents", "LLM evaluation"],
@@ -367,7 +387,8 @@ When you switch to real companies:
 
 - Only publish funding information that has been publicly announced, and keep a note of where each fact came from.
 - Write descriptions in your own words. Don't copy them from company websites or other directories.
-- Update the `updated` date at the top of the file, and remove the "Demo build" banner in `assets/js/core.js` (search for `demo-banner`).
+- Update the `updated` date at the top of the file. Remove the "Demo data · fictional companies" pill above the headline in `index.html` (search for `hero-note`) and the fictional-data sentence in the footer in `assets/js/core.js` (search for `footer-note`).
+- For real logos and photos, add the files under `assets/img/`, point each startup's `image` at them, and credit them in `SOURCES.md` and on the About page.
 
 ---
 
@@ -398,8 +419,11 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 **`npm start` says "Missing script: start" or "Could not read package.json"**
 You're not in the project folder. Use `cd` to move into the folder that contains `package.json` (see [step 3.3](#33-open-a-terminal-inside-the-project-folder)).
 
-**The page looks unstyled or blank**
-Make sure you extracted the whole ZIP and the `assets` folder sits next to `index.html`. Then hard-refresh the browser with Ctrl+F5, or Cmd+Shift+R on a Mac.
+**The page looks unstyled or blank, or the font looks different**
+Make sure you extracted the whole ZIP and the `assets` folder (including `assets/fonts`) sits next to `index.html`. Then hard-refresh the browser with Ctrl+F5, or Cmd+Shift+R on a Mac.
+
+**The funding rows don't move**
+Your system is set to reduce motion, so the site keeps them still on purpose. You can still scroll each row sideways. To see the animation, turn off **Reduce motion** on macOS (System Settings → Accessibility → Display) or turn on **Animation effects** on Windows 11 (Settings → Accessibility → Visual effects).
 
 **Port 3000 is already in use**
 The server moves to the next free port by itself and prints the address. To choose a port yourself, see [Everyday commands](#everyday-commands).
@@ -420,7 +444,7 @@ In Windows PowerShell:
 $env:HOST="0.0.0.0"; npm start
 ```
 
-**Saved startups or submissions disappeared**
+**My submissions disappeared**
 They're stored in your browser's local storage. Clearing browsing data, using a private window or switching browsers starts you fresh.
 
 ---
@@ -429,7 +453,7 @@ They're stored in your browser's local storage. Clearing browsing data, using a 
 
 These parts are deliberately demo-only, because the site has no back end:
 
-- **Newsletter form:** checks the email address and shows a thank-you message, but sends and stores nothing. To make it real, point the form at an email provider's signup form or API.
+- **"Join for free" dialog:** checks the email address and shows a thank-you message, but sends and stores nothing. To make it real, point the form (`join-form` in `assets/js/core.js`) at an email provider's signup form or API.
 - **Submit form:** keeps submissions in the visitor's browser and generates a `data.js` entry. To collect submissions from others, connect it to a form service or your own API.
 - **Job listings:** illustrative, with no application flow. Real listings would link to each company's careers page.
 
@@ -438,7 +462,9 @@ These parts are deliberately demo-only, because the site has no back end:
 ## Credits, originality and AI disclosure
 
 - **Inspiration:** the idea of a visual showcase of startups that have just raised, with investor, jobs and funding-update sections, was inspired by [startups.gallery](https://startups.gallery/). UptoDate is independent and not affiliated with it. No text, images, code or data were copied from it. The site couldn't even be opened from the environment where this project was built.
-- **Everything else** was written for this project: the name, branding, layout, copy, sample data, generated logos and previews, and icons. Fonts are your device's built-in system fonts.
-- **AI assistance:** the code, copy and sample data were drafted with an AI coding assistant (Claude, by Anthropic) following the project owner's plagiarism-avoidance checklist. Review it yourself, and run the copy through a similarity checker, before publishing.
+- **Visual style:** follows a written style brief supplied by the project owner (colours, type sizes, spacing, radii and layout), implemented in this project's own code.
+- **Font:** [Nunito](https://github.com/googlefonts/nunito) by the Nunito Project Authors, self-hosted from the [Fontsource](https://fontsource.org/fonts/nunito) package `@fontsource-variable/nunito` 5.3.1, under the SIL Open Font License 1.1 (`assets/fonts/OFL.txt`).
+- **Everything else** was made for this project: the name, the pink logo, copy, sample data, painted cover images, company icons and interface icons.
+- **AI assistance:** the code, copy, artwork generator and sample data were drafted with an AI coding assistant (Claude, by Anthropic) following the project owner's instructions, style brief and plagiarism-avoidance checklist. Review it yourself, and run the copy through a similarity checker, before publishing.
 
 The full sources log, with URLs and access dates, is in **[SOURCES.md](SOURCES.md)**.

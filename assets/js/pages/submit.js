@@ -1,4 +1,4 @@
-/* Submit a startup — client-side only. Saves to localStorage and generates a data.js entry. */
+/* Submit a startup: runs in the browser only. Saves to localStorage and generates a data.js entry. */
 (function () {
   'use strict';
   var UD = window.UD, esc = UD.esc;
@@ -114,11 +114,11 @@
   /* ---------- render ---------- */
   function renderMine() {
     var list = load();
-    $('mine').innerHTML = list.length ? '<div class="list-rows">' + list.map(function (x, i) {
-      return '<div class="row-link"><div><div class="row-title">' + esc(x.entry.name) + '</div><div class="row-sub">' + esc(x.entry.rounds[0][0]) + ' · ' + UD.money(x.entry.rounds[0][1]) + ' · sent ' + esc(x.sent) + '</div></div>' +
+    $('mine').innerHTML = list.length ? '<div class="rows">' + list.map(function (x, i) {
+      return '<div class="row"><div><div class="row-title">' + esc(x.entry.name) + '</div><div class="row-sub">' + esc(x.entry.rounds[0][0]) + ' · ' + UD.money(x.entry.rounds[0][1]) + ' · sent ' + esc(x.sent) + '</div></div>' +
         '<div class="row-end"><button class="icon-btn" type="button" data-show="' + i + '" aria-label="Show data entry for ' + esc(x.entry.name) + '" title="Show entry">' + UD.icon('copy', 'icon-sm') + '</button>' +
         '<button class="icon-btn" type="button" data-remove="' + i + '" aria-label="Delete ' + esc(x.entry.name) + '" title="Delete">' + UD.icon('trash', 'icon-sm') + '</button></div></div>';
-    }).join('') + '</div>' : '<p class="muted" style="font-size:14.5px">Nothing yet. Anything you submit appears here, stored only in this browser.</p>';
+    }).join('') + '</div>' : '<p class="secondary" style="font-size:15px">Nothing yet. Anything you send appears here, stored only in this browser.</p>';
   }
 
   function showResult(entry) {
@@ -127,10 +127,10 @@
     var r = $('result');
     r.hidden = false;
     r.innerHTML = '<h2 style="display:flex;gap:10px;align-items:center">' + UD.icon('check', 'icon') + ' Thanks, ' + esc(entry.name) + ' is in the queue</h2>' +
-      '<p class="muted" style="margin-bottom:14px">To publish it, paste this entry into the <code class="mono">startups</code> array in <code class="mono">assets/js/data.js</code>, then run <code class="mono">npm run check</code>.</p>' +
-      (n.length ? '<ul class="muted" style="margin:0 0 14px;padding-left:20px;font-size:14.5px">' + n.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+      '<p class="secondary" style="margin-bottom:16px">To publish it, paste this entry into the <code>startups</code> array in <code>assets/js/data.js</code>, then run <code>npm run check</code>.</p>' +
+      (n.length ? '<ul class="secondary" style="margin:0 0 16px;padding-left:20px;font-size:15px">' + n.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
       '<pre class="code">' + esc(snippet) + '</pre>' +
-      '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn" type="button" data-copy="' + esc(snippet) + '" data-copied="Entry copied">' + UD.icon('copy', 'icon-sm') + 'Copy entry</button>' +
+      '<div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap"><button class="btn" type="button" data-copy="' + esc(snippet) + '" data-copied="Entry copied">' + UD.icon('copy', 'icon-sm') + 'Copy entry</button>' +
       '<button class="btn" type="button" id="another">' + UD.icon('plus', 'icon-sm') + 'Submit another</button></div>';
     r.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }

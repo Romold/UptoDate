@@ -56,6 +56,11 @@ D.startups.forEach((s) => {
   if (!isHex(s.color || '')) errors.push(`${where}: color must be #rrggbb`);
   if (!Number.isInteger(s.founded) || s.founded < 1990) errors.push(`${where}: founded must be a year`);
   if (!Number.isInteger(s.team) || s.team < 1) errors.push(`${where}: team must be a positive integer`);
+  if ('featured' in s && typeof s.featured !== 'boolean') errors.push(`${where}: featured must be true or false`);
+  if ('image' in s) {
+    if (typeof s.image !== 'string' || !s.image.trim()) errors.push(`${where}: image must be a path or URL`);
+    else if (!/^(https?:|data:)/i.test(s.image) && !fs.existsSync(path.join(root, s.image.split(/[?#]/)[0]))) errors.push(`${where}: image "${s.image}" not found`);
+  }
   if (s.tagline && s.tagline.length > 70) warn.push(`${where}: tagline is ${s.tagline.length} chars (aim for 70 or fewer)`);
   if (!Array.isArray(s.rounds) || !s.rounds.length) errors.push(`${where}: needs at least one funding round`);
   (s.rounds || []).forEach((r, i) => {

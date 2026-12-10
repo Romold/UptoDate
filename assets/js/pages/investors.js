@@ -1,67 +1,74 @@
-/* Investors directory */
+/* Investors — every fund, accelerator and angel network, with the filter sheet. */
 (function () {
   'use strict';
   var UD = window.UD, esc = UD.esc;
   var $ = function (id) { return document.getElementById(id); };
-  var TYPES = ['VC firm', 'Accelerator', 'Growth fund', 'Angel network'].filter(function (t) {
-    return UD.investors.some(function (i) { return i.type === t; });
+  var params = UD.qs();
+
+  var all = UD.investors.slice().sort(function (a, b) {
+    return b.portfolio.length - a.portfolio.length || (a.lastDate < b.lastDate ? 1 : -1);
   });
+  $('hero-sub').textContent = UD.totals.investors + ' funds, accelerators and angel networks backed the companies in the gallery. Here is what each of them tends to look for.';
 
-  var qs = UD.qs();
-  var state = { q: qs.get('q') || '', type: qs.get('type') || '', sort: qs.get('sort') || 'active' };
-  if (TYPES.indexOf(state.type) < 0) state.type = '';
+  var types = [];
+  all.forEach(function (i) { if (types.indexOf(i.type) < 0) types.push(i.type); });
+  var cities = [];
+  all.forEach(function (i) { if (cities.indexOf(i.city) < 0) cities.push(i.city); });
+  cities.sort();
 
-  var SORTS = {
-    active: function (a, b) { return b.portfolio.length - a.portfolio.length || b.led - a.led; },
-    leads: function (a, b) { return b.led - a.led || b.portfolio.length - a.portfolio.length; },
-    recent: function (a, b) { return a.lastDate < b.lastDate ? 1 : a.lastDate > b.lastDate ? -1 : 0; },
-    name: function (a, b) { return a.name.localeCompare(b.name); }
+  var state = {
+    type: params.get('type') || '',
+    focus: params.get('focus') || '',
+    city: params.get('city') || '',
+    q: params.get('q') || ''
   };
-  if (!SORTS[state.sort]) state.sort = 'active';
 
-  function matches(inv) {
-    if (state.type && inv.type !== state.type) return false;
-    if (!state.q) return true;
-    var hay = [inv.name, inv.type, inv.city, inv.blurb, inv.focus.map(function (f) { return UD.industryBySlug[f] ? UD.industryBySlug[f].name : ''; }).join(' '),
-      inv.portfolio.map(function (s) { return s.name; }).join(' ')].join(' ').toLowerCase();
-    return state.q.toLowerCase().split(/\s+/).every(function (w) { return hay.indexOf(w) > -1; });
+  function test(inv, st) {
+    var hay = (inv.name + ' ' + inv.type + ' ' + inv.city + ' ' + inv.blurb + ' ' + inv.portfolio.map(function (s) { return s.name; }).join(' ')).toLowerCase();
+    return (!st.type || inv.type === st.type) &&
+      (!st.focus || inv.focus.indexOf(st.focus) > -1) &&
+      (!st.city || inv.city === st.city) &&
+      UD.textMatch(hay, st.q);
   }
 
+  var sheet = UD.filterSheet({
+    id: 'filters',
+    title: 'Filter investors',
+    noun: ['investor', 'investors'],
+    search: 'Search by name or portfolio company',
+    items: all,
+    state: state,
+    test: test,
+    groups: [
+      { key: 'type', label: 'Type', options: types.map(function (t) { return { value: t, label: t }; }) },
+      { key: 'focus', label: 'Focus', options: UD.industries.map(function (i) { return { value: i.slug, label: i.short }; }) },
+      { key: 'city', label: 'Location', options: cities.map(function (c) { return { value: c, label: c }; }) }
+    ],
+    onChange: render
+  });
+
   function card(inv) {
-    return '<a class="inv-card" href="' + UD.investorUrl(inv) + '">' +
-      '<div class="inv-top">' + UD.avatar(inv, 'sq') + '<div><div class="inv-name">' + esc(inv.name) + '</div>' +
-      '<div class="inv-sub">' + esc(inv.type) + ' · ' + esc(inv.city) + '</div></div></div>' +
+    var stack = inv.portfolio.slice(0, 4).map(function (s) { return UD.logo(s); }).join('');
+    return '<a class="inv-card" href="' + UD.investorUrl(inv) + '">' + UD.avatar(inv) +
+      '<div class="inv-name">' + esc(inv.name) + '</div>' +
+      '<div class="inv-sub">' + esc(inv.type) + ' · ' + esc(inv.city) + '</div>' +
       '<p class="inv-blurb">' + esc(inv.blurb) + '</p>' +
-      '<div class="logo-stack">' + inv.portfolio.slice(0, 6).map(function (s) { return UD.logo(s); }).join('') + '</div>' +
-      '<div class="inv-foot"><span><b>' + inv.portfolio.length + '</b> ' + (inv.portfolio.length === 1 ? 'company' : 'companies') + ' · <b>' + inv.led + '</b> led</span>' +
-      '<span>Last deal ' + (inv.lastDate ? UD.dayMonth(inv.lastDate) : '—') + '</span></div></a>';
+      '<div class="inv-foot"><span class="logo-stack">' + stack + '</span></div>' +
+      '<div class="inv-foot" style="margin-top:0;padding-top:0"><b>' + UD.plural(inv.portfolio.length, 'company', 'companies') + '</b> · led ' + UD.plural(inv.led, 'round') +
+      (inv.lastDate ? ' · last ' + UD.shortDate(inv.lastDate) : '') + '</div></a>';
   }
 
   function render() {
-    $('type-chips').innerHTML = ['', ].concat(TYPES).map(function (t) {
-      var n = UD.investors.filter(function (i) { return !t || i.type === t; }).length;
-      return '<button class="chip" type="button" data-type="' + esc(t) + '" aria-pressed="' + (state.type === t) + '">' + (t || 'All') + ' <span class="count">' + n + '</span></button>';
-    }).join('');
-    $('f-sort').value = state.sort;
-
-    var list = UD.investors.filter(matches).sort(SORTS[state.sort]);
-    $('grid').innerHTML = list.length ? list.map(card).join('')
-      : UD.empty('No investors match', 'Try a different name, city or industry.', '<button class="btn" type="button" id="reset">Reset filters</button>');
-    $('grid').style.display = list.length ? '' : 'block';
-    $('result-line').innerHTML = '<span>' + UD.plural(list.length, 'investor') + '</span>';
-    UD.setQS({ q: state.q, type: state.type, sort: state.sort === 'active' ? '' : state.sort });
+    var list = all.filter(function (i) { return test(i, state); });
+    $('grid').innerHTML = list.length ? list.map(card).join('') :
+      UD.empty('No investors match', 'Try another focus area or location.', '<button class="btn" type="button" data-clear-all>Clear filters</button>');
+    UD.resultLine($('result-line'), list.length, all.length, ['investor', 'investors'], sheet);
+    UD.setQS(state);
   }
 
-  var q = $('q');
-  q.value = state.q;
-  q.addEventListener('input', UD.debounce(function () { state.q = q.value.trim(); render(); }, 120));
-  $('type-chips').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-type]');
-    if (b) { state.type = b.getAttribute('data-type'); render(); }
-  });
-  $('f-sort').addEventListener('change', function (e) { state.sort = e.target.value; render(); });
   document.addEventListener('click', function (e) {
-    if (e.target.closest('#reset')) { state.q = ''; state.type = ''; q.value = ''; render(); }
+    if (e.target.closest('[data-clear-all]')) sheet.clear();
   });
+
   render();
 })();

@@ -17,6 +17,8 @@
  *   investors:  { slug, name, type, city, founded, focus:[industry slugs], blurb, color }
  *   startups:   {
  *     slug, name, tagline, about, industry, tags:[], city, founded, team, color, domain,
+ *     featured (optional, true shows a "Featured" badge),
+ *     image (optional, path or URL of your own cover image; otherwise one is painted for you),
  *     founders: [[name, role]],
  *     rounds:   [[stage, amountInMillionsUSD, "YYYY-MM-DD", [investorSlugs — first one is the lead]]],
  *     jobs:     [[title, department, location, "Remote" | "Hybrid" | "On-site"]]
@@ -97,7 +99,7 @@ window.UPTODATE_DATA = {
 
   startups: [
     {
-      slug: "lumenloop", name: "Lumenloop", industry: "ai", city: "San Francisco", founded: 2025, team: 14, color: "#6d4aff", domain: "lumenloop.example",
+      slug: "lumenloop", name: "Lumenloop", industry: "ai", city: "San Francisco", founded: 2025, team: 14, color: "#6d4aff", domain: "lumenloop.example", featured: true,
       tagline: "Test harness for teams shipping AI agents",
       about: "Lumenloop replays real user sessions against a new version of an AI agent and flags the conversations where its behaviour changed. Teams wire it into CI so that a prompt tweak or a model swap gets the same scrutiny as a code change.",
       tags: ["Agents", "LLM evaluation", "CI"],
@@ -115,7 +117,7 @@ window.UPTODATE_DATA = {
       jobs: [["Senior Backend Engineer (Go)", "Engineering", "Berlin", "Hybrid"], ["Product Designer", "Design", "Berlin", "Hybrid"], ["Solutions Engineer", "Sales", "Remote (EU)", "Remote"]]
     },
     {
-      slug: "tallyfox", name: "Tallyfox", industry: "fintech", city: "New York", founded: 2023, team: 48, color: "#ff7a1a", domain: "tallyfox.example",
+      slug: "tallyfox", name: "Tallyfox", industry: "fintech", city: "New York", founded: 2023, team: 48, color: "#ff7a1a", domain: "tallyfox.example", featured: true,
       tagline: "Close the books in hours, not weeks",
       about: "Tallyfox automates the month-end close for mid-sized companies: it matches transactions, drafts accruals and prepares reconciliations for an accountant to approve. Finance teams keep their existing ERP and use Tallyfox as the layer that does the repetitive work.",
       tags: ["Accounting", "Automation", "ERP"],
@@ -124,7 +126,7 @@ window.UPTODATE_DATA = {
       jobs: [["Staff Software Engineer", "Engineering", "New York", "Hybrid"], ["Account Executive, Mid-Market", "Sales", "New York", "Hybrid"], ["Implementation Lead", "Operations", "Remote (US)", "Remote"]]
     },
     {
-      slug: "verdance", name: "Verdance", industry: "climate", city: "Stockholm", founded: 2024, team: 19, color: "#2f8f3a", domain: "verdance.example",
+      slug: "verdance", name: "Verdance", industry: "climate", city: "Stockholm", founded: 2024, team: 19, color: "#2f8f3a", domain: "verdance.example", featured: true,
       tagline: "Soil carbon, measured from orbit",
       about: "Verdance combines satellite imagery with a small number of field samples to estimate how much carbon a farm's soil is storing. Carbon-credit buyers get numbers they can verify, and farmers get paid for regenerative practices without expensive manual surveys.",
       tags: ["Carbon markets", "Satellite data", "Agriculture"],
@@ -151,7 +153,7 @@ window.UPTODATE_DATA = {
       jobs: [["Security Engineer", "Engineering", "Toronto", "Hybrid"]]
     },
     {
-      slug: "gripline", name: "Gripline Robotics", industry: "hardware", city: "Austin", founded: 2022, team: 64, color: "#f5a524", domain: "gripline.example",
+      slug: "gripline", name: "Gripline Robotics", industry: "hardware", city: "Austin", founded: 2022, team: 64, color: "#f5a524", domain: "gripline.example", featured: true,
       tagline: "Warehouse picking arms that learn a new item in minutes",
       about: "Gripline builds robotic picking cells for e-commerce warehouses. Instead of months of integration work, operators show the arm a handful of examples of a new product and it starts picking reliably in the same shift.",
       tags: ["Warehouse automation", "Computer vision"],
@@ -259,7 +261,7 @@ window.UPTODATE_DATA = {
       jobs: [["Founding Full-Stack Engineer", "Engineering", "Toronto", "Hybrid"]]
     },
     {
-      slug: "wardstone", name: "Wardstone", industry: "security", city: "Tel Aviv", founded: 2022, team: 70, color: "#0f766e", domain: "wardstone.example",
+      slug: "wardstone", name: "Wardstone", industry: "security", city: "Tel Aviv", founded: 2022, team: 70, color: "#0f766e", domain: "wardstone.example", featured: true,
       tagline: "Find risky identities across every SaaS app",
       about: "Wardstone maps user accounts, permissions and OAuth grants across a company's SaaS tools and highlights the ones an attacker would target first, such as dormant admins or over-scoped integrations. Security teams can revoke access from the same screen.",
       tags: ["Identity", "SaaS security"],
@@ -448,7 +450,7 @@ window.UPTODATE_DATA = {
       jobs: [["Applied AI Engineer", "Engineering", "Austin", "Hybrid"], ["Legal Product Specialist", "Product", "Remote (US)", "Remote"]]
     },
     {
-      slug: "keystrand", name: "Keystrand", industry: "fintech", city: "Seattle", founded: 2020, team: 180, color: "#0f3d5e", domain: "keystrand.example",
+      slug: "keystrand", name: "Keystrand", industry: "fintech", city: "Seattle", founded: 2020, team: 180, color: "#0f3d5e", domain: "keystrand.example", featured: true,
       tagline: "Lending infrastructure for community banks and credit unions",
       about: "Keystrand gives community banks and credit unions a modern platform for loan origination and servicing, so they can offer instant decisions and digital applications that compete with large lenders. It replaces decades-old core-banking add-ons with a single API.",
       tags: ["Lending", "Banking infrastructure"],

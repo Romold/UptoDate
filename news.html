@@ -3,36 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Funding feed · UptoDate</title>
-  <meta name="description" content="Every funding round in the gallery, newest first, with the investors who led and joined.">
-  <meta name="theme-color" content="#f7f6f3">
+  <title>News · UptoDate</title>
+  <meta name="description" content="Every funding round in the gallery, month by month, with the lead investor and who joined them.">
+  <meta name="theme-color" content="#FAFAFA">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/css/styles.css">
-  <script>
-    /* Apply the saved or system colour theme before first paint. */
-    (function () { try { var t = localStorage.getItem('uptodate:theme'); if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
-  </script>
 </head>
 <body data-page="news">
-  <main id="main" class="container">
-    <header class="page-head">
-      <h1>Funding feed</h1>
-      <p class="lede">Every round in the gallery, newest first. Who raised, how much, and who wrote the cheques.</p>
-    </header>
-    <div class="stat-row" id="news-stats"></div>
-    <div class="toolbar" style="margin-top:28px">
-      <div class="search search-sm" role="search">
-        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
-        <label class="sr-only" for="q">Search rounds</label>
-        <input id="q" data-search type="search" placeholder="Search companies or investors" autocomplete="off">
-      </div>
-      <label class="sr-only" for="f-stage">Stage</label>
-      <select class="select" id="f-stage"></select>
-      <label class="sr-only" for="f-industry">Industry</label>
-      <select class="select" id="f-industry"></select>
-    </div>
-    <div class="result-line" id="result-line" aria-live="polite"></div>
-    <section id="feed" aria-label="Funding rounds"></section>
+  <main id="main">
+    <section class="hero page-hero">
+      <h1>Rounds, as they land</h1>
+      <p class="sub" id="hero-sub">Every funding round in the gallery, newest first, with the lead investor and who came along for the ride.</p>
+      <div class="stat-row narrow" id="stats"></div>
+    </section>
+    <section class="wrap narrow" aria-labelledby="list-title" style="padding-top:20px">
+      <h2 class="sr-only" id="list-title">Funding rounds by month</h2>
+      <div class="result-line" id="result-line" aria-live="polite"></div>
+      <div id="feed"></div>
+    </section>
   </main>
   <script src="assets/js/data.js"></script>
   <script src="assets/js/core.js"></script>
