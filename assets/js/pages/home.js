@@ -10,6 +10,7 @@
 
   // Ticker: the 45 most recent rounds, 15 per row.
   $('ticker').outerHTML = UD.ticker(UD.allRounds.slice(0, 45));
+  UD.paceTicker(document.querySelector('.ticker'), 20); // about 20px per second
 
   var all = UD.startups.slice().sort(UD.byRecent);
   var state = {

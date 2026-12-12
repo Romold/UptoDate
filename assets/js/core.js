@@ -428,9 +428,8 @@
   };
 
   /** Three rows of funding pills that loop forever (rows 1 and 3 left, row 2 right). */
-  UD.ticker = function (items, opts) {
-    opts = opts || {};
-    var rows = 3, loops = opts.loops || [72, 86, 78];
+  UD.ticker = function (items) {
+    var rows = 3;
     var per = Math.ceil(items.length / rows);
     function pill(x, hidden) {
       var s = x.startup, r = x.round;
@@ -442,11 +441,28 @@
       var chunk = items.slice(i * per, (i + 1) * per);
       if (!chunk.length) continue;
       while (chunk.length < 12) chunk = chunk.concat(chunk); // keep each row wider than the screen
-      html += '<div class="ticker-row' + (i % 2 ? ' reverse' : '') + '" style="--loop:' + loops[i % loops.length] + 's">' +
+      html += '<div class="ticker-row' + (i % 2 ? ' reverse' : '') + '">' +
         '<div class="ticker-track"><div class="ticker-group">' + chunk.map(function (x) { return pill(x, false); }).join('') + '</div>' +
         '<div class="ticker-group" aria-hidden="true">' + chunk.map(function (x) { return pill(x, true); }).join('') + '</div></div></div>';
     }
     return html + '</section>';
+  };
+
+  /**
+   * Give every ticker row the same speed: each loop moves the row by the width of
+   * one set of pills, so duration (s) = that width (px) ÷ speed (px per second).
+   * Measured again once the font has loaded, because that changes the width.
+   */
+  UD.paceTicker = function (root, pxPerSecond) {
+    var speed = pxPerSecond || 20;
+    function pace() {
+      Array.prototype.forEach.call(root.querySelectorAll('.ticker-row'), function (row) {
+        var width = row.querySelector('.ticker-group').getBoundingClientRect().width;
+        if (width) row.style.setProperty('--loop', (width / speed).toFixed(2) + 's');
+      });
+    }
+    pace();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(pace);
   };
 
   /* ------------------------------------------------------------------

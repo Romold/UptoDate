@@ -230,13 +230,17 @@ a.tag:hover { color: var(--text); background: var(--border); }
 .hero-note { display: inline-flex; margin-bottom: 22px; }
 .hero h1 { font-size: 60px; font-weight: 800; line-height: 1.1; letter-spacing: -0.01em; max-width: 960px; margin: 0 auto; }
 .hero .sub { max-width: 640px; margin: 16px auto 0; font-size: 18px; font-weight: 500; line-height: 1.55; color: var(--text-secondary); }
+/* Explore page hero (slightly smaller than the shared hero above) */
+.hero-home { padding-top: 70px; padding-bottom: 44px; }
+.hero-home h1 { font-size: 50px; }
+.hero-home .sub { max-width: 600px; margin-top: 12px; font-size: 17px; }
 .page-hero { padding-top: 64px; }
 .page-hero h1 { font-size: 56px; }
 
 /* ---------- funding ticker (three endless rows) ---------- */
 .ticker {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   -webkit-mask-image: linear-gradient(90deg, transparent 0, rgb(30 30 30) 120px, rgb(30 30 30) calc(100% - 120px), transparent 100%);
   mask-image: linear-gradient(90deg, transparent 0, rgb(30 30 30) 120px, rgb(30 30 30) calc(100% - 120px), transparent 100%);
 }
@@ -245,27 +249,27 @@ a.tag:hover { color: var(--text); background: var(--border); }
 .ticker-row.reverse .ticker-track { animation-direction: reverse; }
 .ticker-row:hover .ticker-track,
 .ticker-row:focus-within .ticker-track { animation-play-state: paused; }
-.ticker-group { display: flex; gap: 12px; padding-right: 12px; }
+.ticker-group { display: flex; gap: 10px; padding-right: 10px; }
 @keyframes ticker-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
 .fpill {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  height: 44px;
-  padding: 0 16px;
+  height: 36px;
+  padding: 0 12px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-soft);
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
   color: var(--text);
   white-space: nowrap;
   transition: border-color var(--fast) var(--ease), box-shadow var(--med) var(--ease);
 }
 .fpill:hover { border-color: var(--border-strong); box-shadow: var(--shadow-hover); }
-.fpill .logo { width: 20px; height: 20px; border-radius: 6px; }
+.fpill .logo { width: 16px; height: 16px; border-radius: 6px; }
 .fpill .dot { color: var(--text-muted); }
 
 /* ---------- company logos & avatars ---------- */
@@ -595,6 +599,7 @@ a.list-item:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover)
   .seg a { height: 42px; padding: 0 20px; font-size: 16px; }
   .hero { padding: 44px 8px 44px; }
   .hero h1, .page-hero h1 { font-size: 36px; }
+  .hero-home h1 { font-size: 34px; }
   .hero .sub { font-size: 17px; }
   .cards, .inv-grid { grid-template-columns: 1fr; gap: 44px; }
   .ticker { -webkit-mask-image: linear-gradient(90deg, transparent 0, rgb(30 30 30) 48px, rgb(30 30 30) calc(100% - 48px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, rgb(30 30 30) 48px, rgb(30 30 30) calc(100% - 48px), transparent 100%); }
