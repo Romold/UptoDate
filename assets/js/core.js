@@ -61,7 +61,7 @@
     var sp = new URLSearchParams();
     Object.keys(params).forEach(function (k) { if (params[k]) sp.set(k, params[k]); });
     var q = sp.toString();
-    try { history.replaceState(null, '', window.location.pathname + (q ? '?' + q : '') + window.location.hash); } catch (e) { /* ignore */ }
+    try { history.replaceState(history.state, '', window.location.pathname + (q ? '?' + q : '') + window.location.hash); } catch (e) { /* ignore */ }
   };
   UD.inkFor = function (hex) {
     var n = parseInt(hex.slice(1), 16);
@@ -411,7 +411,7 @@
     var esc = UD.esc;
     return '<article class="card">' +
       '<div class="card-img"><img src="' + UD.cover(s) + '" alt="" loading="lazy" decoding="async" width="760" height="400"></div>' +
-      '<div class="card-title"><h3 class="card-name"><a class="card-link" href="' + UD.startupUrl(s) + '">' + esc(s.name) + '</a></h3>' + UD.featuredBadge(s) + '</div>' +
+      '<div class="card-title"><h3 class="card-name"><a class="card-link" href="' + UD.startupUrl(s) + '" data-bloom>' + esc(s.name) + '</a></h3>' + UD.featuredBadge(s) + '</div>' +
       '<p class="card-desc">' + esc(s.tagline) + '</p>' +
       '<p class="card-meta">' + esc(UD.metaLine(s)) + '</p></article>';
   };
@@ -433,7 +433,7 @@
     var per = Math.ceil(items.length / rows);
     function pill(x, hidden) {
       var s = x.startup, r = x.round;
-      return '<a class="fpill" href="' + UD.startupUrl(s) + '"' + (hidden ? ' tabindex="-1"' : '') + '>' + UD.logo(s) +
+      return '<a class="fpill" href="' + UD.startupUrl(s) + '" data-bloom' + (hidden ? ' tabindex="-1"' : '') + '>' + UD.logo(s) +
         '<span>' + UD.esc(s.name) + ' <span class="dot">·</span> ' + UD.money(r.amount) + ' ' + UD.esc(r.stage) + ' <span class="dot">·</span> ' + UD.shortDate(r.date) + '</span></a>';
     }
     var html = '<section class="ticker" aria-label="Recent funding rounds">';
@@ -464,6 +464,53 @@
     pace();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(pace);
   };
+
+  /*
+   * Keyboard: a pill reached with Tab is brought into view by moving its
+   * row's own scroll animation (the row is paused while it holds focus),
+   * so the row carries on from there, without a jump, when focus leaves.
+   * The browser's own scroll-into-view would shift the row sideways for good.
+   * With reduced motion the rows don't move and scroll normally instead.
+   */
+  function rowAnimation(row) {
+    var track = row && row.querySelector('.ticker-track');
+    var anim = track && track.getAnimations ? track.getAnimations()[0] : null;
+    return anim && anim.effect && anim.currentTime != null ? { track: track, anim: anim } : null;
+  }
+  function showPill(pill) {
+    var row = pill.closest('.ticker-row');
+    var ra = rowAnimation(row);
+    if (!ra) return;
+    row.scrollLeft = 0;
+    var rr = row.getBoundingClientRect(), pr = pill.getBoundingClientRect();
+    var edge = Math.min(120, rr.width / 8); // keep clear of the faded edges
+    if (pr.left >= rr.left + edge && pr.right <= rr.right - edge) return;
+    var cs = getComputedStyle(ra.track);
+    var shift = cs.transform && cs.transform !== 'none' ? new DOMMatrix(cs.transform).m41 : 0;
+    var tr = ra.track.getBoundingClientRect();
+    var group = ra.track.firstElementChild.getBoundingClientRect().width; // the loop moves one group
+    var x0 = pr.left - tr.left;                                           // pill inside the track
+    var want = rr.left + rr.width / 2 - pr.width / 2 - x0 - (tr.left - shift);
+    want = Math.max(-group, Math.min(0, want));
+    var p = -want / group;                                                // 0…1 through the loop
+    var d = ra.anim.effect.getComputedTiming().duration;
+    var lap = Math.floor(ra.anim.currentTime / d);
+    var into = cs.animationDirection === 'reverse' ? 1 - p : p;
+    ra.anim.currentTime = (lap + Math.min(into, 0.999999)) * d;  // stay inside this lap (its end is the next lap's start)
+  }
+  document.addEventListener('focusin', function (e) {
+    var pill = e.target.closest && e.target.closest('.ticker .fpill');
+    if (!pill) return;
+    var keyboard = true;
+    try { keyboard = pill.matches(':focus-visible'); } catch (err) { /* older browsers */ }
+    if (keyboard) showPill(pill);
+  });
+  document.addEventListener('scroll', function (e) {
+    var row = e.target;
+    if (!row.classList || !row.classList.contains('ticker-row') || !row.scrollLeft || !rowAnimation(row)) return;
+    row.scrollLeft = 0;
+    if (row.contains(document.activeElement)) showPill(document.activeElement);
+  }, true);
 
   /* ------------------------------------------------------------------
    * Filter sheet: floating "Filter" pill + a soft rounded dialog.
@@ -600,7 +647,7 @@
       '<header class="site-header wrap">' +
       '<a class="logo-link" href="index.html" aria-label="UptoDate home">' + LOGO + '</a>' +
       '<nav class="seg" aria-label="Main">' + NAV.map(function (n) {
-        return '<a href="' + n[0] + '"' + (n[2] === active ? ' aria-current="page"' : '') + '>' + n[1] + '</a>';
+        return '<a href="' + n[0] + '" data-bloom' + (n[2] === active ? ' aria-current="page"' : '') + '>' + n[1] + '</a>';
       }).join('') + '</nav>' +
       '<div class="header-cta"><button class="btn btn-primary" type="button" data-join>Join for free</button></div>' +
       '</header>';
