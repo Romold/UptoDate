@@ -411,7 +411,7 @@
     var esc = UD.esc;
     return '<article class="card">' +
       '<div class="card-img"><img src="' + UD.cover(s) + '" alt="" loading="lazy" decoding="async" width="760" height="400"></div>' +
-      '<div class="card-title"><h3 class="card-name"><a class="card-link" href="' + UD.startupUrl(s) + '" data-bloom>' + esc(s.name) + '</a></h3>' + UD.featuredBadge(s) + '</div>' +
+      '<div class="card-title"><h3 class="card-name"><a class="card-link" href="' + UD.startupUrl(s) + '">' + esc(s.name) + '</a></h3>' + UD.featuredBadge(s) + '</div>' +
       '<p class="card-desc">' + esc(s.tagline) + '</p>' +
       '<p class="card-meta">' + esc(UD.metaLine(s)) + '</p></article>';
   };
@@ -433,7 +433,7 @@
     var per = Math.ceil(items.length / rows);
     function pill(x, hidden) {
       var s = x.startup, r = x.round;
-      return '<a class="fpill" href="' + UD.startupUrl(s) + '" data-bloom' + (hidden ? ' tabindex="-1"' : '') + '>' + UD.logo(s) +
+      return '<a class="fpill" href="' + UD.startupUrl(s) + '"' + (hidden ? ' tabindex="-1"' : '') + '>' + UD.logo(s) +
         '<span>' + UD.esc(s.name) + ' <span class="dot">·</span> ' + UD.money(r.amount) + ' ' + UD.esc(r.stage) + ' <span class="dot">·</span> ' + UD.shortDate(r.date) + '</span></a>';
     }
     var html = '<section class="ticker" aria-label="Recent funding rounds">';
@@ -511,6 +511,16 @@
     row.scrollLeft = 0;
     if (row.contains(document.activeElement)) showPill(document.activeElement);
   }, true);
+  // A clicked pill stays under the cursor: all rows stop as soon as the page change (Bloom) starts.
+  document.addEventListener('bloomstart', function (e) {
+    var from = e.detail && e.detail.source;
+    var ticker = from && from.closest ? from.closest('.ticker') : null;
+    if (ticker) ticker.classList.add('ticker-frozen');
+  });
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return; // back on a page kept by the browser: let the rows move again
+    Array.prototype.forEach.call(document.querySelectorAll('.ticker-frozen'), function (t) { t.classList.remove('ticker-frozen'); });
+  });
 
   /* ------------------------------------------------------------------
    * Filter sheet: floating "Filter" pill + a soft rounded dialog.
@@ -641,13 +651,14 @@
   UD.logoMark = LOGO;
 
   var NAV = [['index.html', 'Explore', 'explore'], ['jobs.html', 'Jobs', 'jobs'], ['news.html', 'News', 'news']];
+  UD.nav = NAV; // the page transition (bloom.js) reads the tabs from here
 
   function headerHTML(active) {
     return '<a class="skip-link" href="#main">Skip to content</a>' +
       '<header class="site-header wrap">' +
       '<a class="logo-link" href="index.html" aria-label="UptoDate home">' + LOGO + '</a>' +
       '<nav class="seg" aria-label="Main">' + NAV.map(function (n) {
-        return '<a href="' + n[0] + '" data-bloom' + (n[2] === active ? ' aria-current="page"' : '') + '>' + n[1] + '</a>';
+        return '<a href="' + n[0] + '"' + (n[2] === active ? ' aria-current="page"' : '') + '>' + n[1] + '</a>';
       }).join('') + '</nav>' +
       '<div class="header-cta"><button class="btn btn-primary" type="button" data-join>Join for free</button></div>' +
       '</header>';

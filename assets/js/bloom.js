@@ -1,14 +1,21 @@
 /*
- * UptoDate — "Bloom" page transition
- * The nav tabs, the startup cards and the funding pills open their page
- * without a full reload: the new page is fetched, its <main> is swapped in
- * under a soft overlay that shows the logo, and the address bar is updated
- * with the History API, so the header never disappears and back/forward
- * play the same transition (and return to where you were on the page).
- * Every one of them goes through the single bloom() function below; a link
- * opts in with a data-bloom attribute. Only transform and opacity are
- * animated (Web Animations API). Classic script with no dependencies; it
- * runs after core.js and before the page script.
+ * UptoDate — "Bloom" page transition and site router
+ * Every page change inside the site plays Bloom instead of a full reload:
+ * the new page is fetched, its <main> is swapped in under a soft overlay
+ * that shows the logo, and the address bar is updated with the History API,
+ * so the header never disappears. Back/forward play the same transition and
+ * return to where you were on the page.
+ *
+ * It is wired once, for the whole site (see "Router" at the bottom):
+ *   - one click handler catches every link to another page of the site,
+ *   - back/forward (popstate), and navigation started from code
+ *     (location.href = …, GET forms) via the browser's navigate event,
+ *   - UD.bloom(url) for scripts that want to change page themselves
+ *     (UD.bloom(url, { replace: true }) to replace the history entry, like location.replace).
+ * New pages and links get Bloom with no extra code. A link can opt out with
+ * a data-no-bloom attribute. Only transform and opacity are animated (Web
+ * Animations API). Classic script with no dependencies; it runs after
+ * core.js and before the page script.
  *
  * All timing values (durations, delays, scale, rotation, logo size) live in
  * BLOOM below. Times are in milliseconds, counted from the moment the
@@ -51,9 +58,8 @@
 
   var UD = window.UD || {};
   var FLAG = 'uptodate:bloom';            // sessionStorage hand-over for the file:// fallback
-  var TAB_PAGES = { index: 'explore', jobs: 'jobs', news: 'news' };          // file → tab, for the nav links
-  var TAB_OF_PAGE = { index: 'explore', startup: 'explore', jobs: 'jobs', news: 'news' }; // file → highlighted tab
-  var TAB_FILE = { explore: 'index', jobs: 'jobs', news: 'news' };           // tab → file
+  var NAV = UD.nav || [];                  // [href, label, page key] for each nav tab, from core.js
+  var NOT_A_PAGE = /\.(?!html?$)[a-z0-9]{1,8}$/i;   // a file such as .pdf, .txt, .zip: opens normally
 
   var animates = typeof Element !== 'undefined' && typeof Element.prototype.animate === 'function';
   var canSwap = animates && typeof window.fetch === 'function' && typeof DOMParser === 'function' &&
@@ -67,6 +73,9 @@
   var htmlCache = {};
   var codeCache = {};
   var warmed = {};
+  var pageTabs = {};          // page → its data-page key, learned from every page loaded (decides the nav highlight)
+  var queued = null;          // a page change asked for by code during a transition, run right after it
+  var leaving = false;        // a normal full page load is under way (file:// or a failed fetch)
   // Scroll position of each history entry, so back/forward land where you were.
   // Entries carry a bloomId in history.state; positions are kept here by id.
   var positions = {};
@@ -117,8 +126,41 @@
   }
   /** The page plus its ?query (startup.html?s=a and ?s=b are different pages), ignoring #hash. */
   function keyOf(href) { return pageOf(href) + new URL(href, location.href).search; }
+  /** The nav tab for a page key (explore, jobs, news), or null for pages without a tab. */
   function tabLink(key) {
-    return TAB_FILE[key] ? document.querySelector('.seg a[href="' + TAB_FILE[key] + '.html"]') : null;
+    for (var i = 0; i < NAV.length; i++) {
+      if (NAV[i][2] === key) return document.querySelector('.seg a[href="' + NAV[i][0] + '"]');
+    }
+    return null;
+  }
+  /** The tab a page will highlight: undefined while that page is still unknown. */
+  function tabFor(url) {
+    var key = pageTabs[pageOf(url)];
+    return key === undefined ? undefined : tabLink(key);
+  }
+
+  /*
+   * Routing rules: what a URL means for the current page.
+   *   null            not a page change on this site (another website, mailto:, tel:, a file): the browser handles it
+   *   { same: true }  the page already shown: nothing to do
+   *   { jump: '#id' } a section of the page already shown
+   *   { page: url }   another page of the site: play Bloom
+   */
+  function routeOf(href) {
+    var url;
+    try { url = new URL(href, location.href); } catch (e) { return null; }
+    if (url.protocol !== location.protocol) return null;
+    if (location.protocol !== 'file:' && url.origin !== location.origin) return null;
+    if (NOT_A_PAGE.test(url.pathname)) return null;
+    if (pageOf(url.href) === pageOf(location.href) && (!url.search || url.search === location.search)) {
+      return url.hash && url.hash !== '#' ? { jump: url.hash } : { same: true };
+    }
+    return { page: url.href };
+  }
+  /** The element a #hash points to. */
+  function hashTarget(hash) {
+    var id = hash ? decodeURIComponent(hash.slice(1)) : '';
+    return id ? document.getElementById(id) : null;
   }
   function currentTab() { return document.querySelector('.seg a[aria-current="page"]'); }
   function setActive(link) {
@@ -183,7 +225,7 @@
     var key = url.split('#')[0].split('?')[0];
     if (!cache[key]) {
       cache[key] = fetch(key, { credentials: 'same-origin' }).then(function (res) {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+        if (!res.ok && res.status !== 404) throw new Error('HTTP ' + res.status); // the 404 page is a page too
         return res.text();
       });
       cache[key].catch(function () { delete cache[key]; });
@@ -199,19 +241,31 @@
   function load(url) {
     return get(url, htmlCache).then(function (html) {
       var doc = new DOMParser().parseFromString(html, 'text/html');
-      var base = doc.createElement('base');
-      base.href = new URL(url, location.href).href;
-      doc.head.insertBefore(base, doc.head.firstChild);
+      var own = doc.querySelector('base[href]');            // e.g. the server's <base href="/"> on the 404 page
+      var pageBase = own ? new URL(own.getAttribute('href'), new URL(url, location.href)).href : null;
+      var base = own || doc.createElement('base');
+      base.href = pageBase || new URL(url, location.href).href;
+      if (!own) doc.head.insertBefore(base, doc.head.firstChild);
       if (!doc.getElementById('main')) throw new Error('No <main> in ' + url);
+      pageTabs[pageOf(url)] = doc.body.getAttribute('data-page') || '';
       var srcs = pageScripts(doc);
       return Promise.all(srcs.map(function (s) { return get(s, codeCache); })).then(function (codes) {
-        return { doc: doc, scripts: srcs.map(function (s, i) { return { src: s, code: codes[i] }; }) };
+        return { doc: doc, base: pageBase, scripts: srcs.map(function (s, i) { return { src: s, code: codes[i] }; }) };
       });
     });
   }
   function swap(page, url) {
     var doc = page.doc;
     teardown();
+
+    // Same <base> as the new page, so its links (and the header's) resolve as on a fresh load.
+    var liveBase = document.head.querySelector('base');
+    if (page.base) {
+      if (!liveBase) { liveBase = document.createElement('base'); document.head.insertBefore(liveBase, document.head.firstChild); }
+      liveBase.href = page.base;
+    } else if (liveBase) {
+      liveBase.parentNode.removeChild(liveBase);
+    }
 
     var oldMain = document.getElementById('main');
     var newMain = document.adoptNode(doc.getElementById('main'));
@@ -223,7 +277,7 @@
     if (d && here) here.setAttribute('content', d.getAttribute('content'));
     var key = doc.body.getAttribute('data-page');
     if (key) document.body.setAttribute('data-page', key); else document.body.removeAttribute('data-page');
-    setActive(tabLink(key));
+    slideTo(tabLink(key));        // no-op when the highlight is already there (or on its way)
     rendered = keyOf(url);
 
     // Run the page script, exactly as a fresh load would.
@@ -250,6 +304,7 @@
   function slideTo(link) {
     var seg = document.querySelector('.seg');
     if (!seg) { setActive(link); return; }
+    if (sliding && sliding.to === link) return;           // already on its way there
     if (sliding) { sliding.anim.cancel(); endSlide(seg); } // a new target while still sliding
     var from = currentTab();
     if (from === link) return;
@@ -285,7 +340,7 @@
       anim = pill.animate([{ opacity: b ? 0 : 1 }, { opacity: b ? 1 : 0 }],
         { duration: BLOOM.navSlide, easing: BLOOM.easeOut, fill: 'forwards' });
     }
-    var mine = sliding = { anim: anim };
+    var mine = sliding = { anim: anim, to: link };
     function done() {
       if (pill.parentNode) pill.parentNode.removeChild(pill);
       if (sliding === mine) endSlide(seg);
@@ -375,13 +430,13 @@
   }
 
   /* ------------------------------------------------------------------
-   * THE shared Bloom transition. Nav tabs, startup cards, funding pills
-   * and back/forward all call this one function.
-   *   bloom(url)                         cards and pills (the nav highlight stays put)
-   *   bloom(url, { tab: true })          nav tabs: the highlight slides to the new tab
-   *   bloom(url, { tab: true, pop: true }) back/forward: the address bar already changed
-   * Returns false, doing nothing, while another transition is running.
-   * Also available to other scripts as UD.bloom(url, options).
+   * THE Bloom transition: the only place a page change is played.
+   * The router below calls it for links, back/forward and code.
+   *   bloom(url, { from: link })   go to another page of the site
+   *   bloom(url, { pop: true })    back/forward: the address bar already changed
+   * The nav highlight follows on its own: it slides to the new page's tab
+   * (or stays put when the tab is the same). Returns false, doing nothing,
+   * while another transition is running.
    * ------------------------------------------------------------------ */
   function bloom(url, opts) {
     opts = opts || {};
@@ -389,12 +444,16 @@
     busy = true;
     pendingPop = false;
     var push = !opts.pop;
+    var replace = !!opts.replace;          // location.replace() from code: swap this history entry, add none
     var reduce = reducedMotion();
     closeDialogs();
-    if (opts.tab) slideTo(tabLink(TAB_OF_PAGE[fileOf(url)]));
+    // Let page code react (the funding ticker freezes a clicked pill, for example).
+    try { document.dispatchEvent(new CustomEvent('bloomstart', { detail: { url: url, source: opts.from || null } })); } catch (e) { /* ignore */ }
+    var tab = opts.from && opts.from.closest && opts.from.closest('.seg') ? opts.from : tabFor(url);
+    if (tab !== undefined) slideTo(tab);   // otherwise the swap sets it, once the page is known
     var c = cover({ reduce: reduce });
 
-    if (!canSwap) { handOver(url, c); return true; }
+    if (!canSwap) { handOver(url, c, replace); return true; }
 
     var target = url;
     var page = load(target);
@@ -405,7 +464,8 @@
         pendingPop = false;
         push = false;
         target = location.href;
-        slideTo(tabLink(TAB_OF_PAGE[fileOf(target)]));
+        var t = tabFor(target);
+        if (t !== undefined) slideTo(t);
         if (keyOf(target) === rendered) return Promise.resolve();
         page = load(target);
       }
@@ -413,18 +473,21 @@
         if (pendingPop) return settle();
         if (push) {
           // Bookmark where we are on the page we leave, for the back button.
-          positions[entryId] = window.scrollY;
-          stamp(entryId);
+          if (!replace) { positions[entryId] = window.scrollY; stamp(entryId); }
           // The browser then leaves scrolling to us, so nothing jumps before the overlay is up.
           try { history.scrollRestoration = 'manual'; } catch (e) { /* ignore */ }
           entryId = newId();
-          history.pushState({ bloomId: entryId }, '', target);
+          if (replace) history.replaceState({ bloomId: entryId }, '', target);
+          else history.pushState({ bloomId: entryId }, '', target);
           pushed = true;
           push = false;
         }
         swap(r[0], target);
-        // A new page starts at the top; back/forward return to the bookmarked position.
-        scrollToY(positions[entryId] || 0);
+        // Back/forward return to the bookmarked position; a new page starts at the top (or at its #section).
+        var y = positions[entryId], section = hashTarget(location.hash);
+        if (y != null) scrollToY(y);
+        else if (section) { scrollToY(0); section.scrollIntoView(); }
+        else scrollToY(0);
         c.el.style.top = headerBottom() + 'px';
       });
     }
@@ -437,23 +500,26 @@
     }).then(finish, function (err) {
       // Could not fetch or render: fall back to a normal page load.
       if (window.console) console.warn('Bloom: full page load instead.', err);
-      handOver(target, c, !push);
+      handOver(target, c, !push || replace);
     });
     return true;
   }
-  UD.bloom = bloom;
 
   function finish() {
     busy = false;
     if (pendingPop) {
       pendingPop = false;
-      if (keyOf(location.href) !== rendered) bloom(location.href, { tab: true, pop: true });
+      if (keyOf(location.href) !== rendered) bloom(location.href, { pop: true });
+    } else if (queued) {
+      var next = queued;
+      queued = null;
+      go(next.href, null, next.replace);
     }
   }
 
   function closeDialogs() {
     Array.prototype.forEach.call(document.querySelectorAll('dialog[open]'), function (d) {
-      if (d.id !== 'join') { try { d.close(); } catch (e) { /* ignore */ } }
+      try { d.close(); } catch (e) { /* ignore */ }
     });
   }
 
@@ -471,6 +537,7 @@
           logoAt: Date.now() - Math.max(0, logoClock(c) - BLOOM.logoDelay)   // when the logo first showed
         }));
       } catch (e) { /* storage blocked: the page simply loads */ }
+      leaving = true;
       if (replace) location.replace(url); else location.assign(url);
     });
   }
@@ -494,57 +561,132 @@
   }
 
   /* ------------------------------------------------------------------
-   * Wiring
+   * Router: the one place page changes are caught, for the whole site
    * ------------------------------------------------------------------ */
   if (!canSwap && !canFallback) return;
 
-  /** A link that opens with Bloom: the nav tabs, startup cards and funding pills (all marked data-bloom). */
-  function bloomLink(el) {
-    var a = el && el.closest ? el.closest('a[data-bloom][href]') : null;
-    if (!a || a.target || a.hasAttribute('download')) return null;
-    var url = new URL(a.href, location.href);
-    if (url.origin !== location.origin && location.protocol !== 'file:') return null;
-    if (a.closest('.seg') && !TAB_PAGES[fileOf(url.href)]) return null;
-    return a;
+  /**
+   * Go to a URL the way a link would: Bloom for another page of the site,
+   * a normal page load for anything else. Scripts can call it as UD.bloom(url),
+   * or UD.bloom(url, { replace: true }) to replace the current history entry.
+   */
+  function go(href, from, replace) {
+    var r = routeOf(href);
+    if (!r) { if (replace) location.replace(href); else location.assign(href); return false; } // another site, a file, mailto:
+    if (r.same) return false;
+    if (r.jump) { location.hash = r.jump; return false; }
+    if (busy) { queued = { href: r.page, replace: replace }; return false; } // run once the current one ends
+    return bloom(r.page, { from: from, replace: replace });
+  }
+  UD.bloom = function (href, opts) { return go(href, null, !!(opts && opts.replace)); };
+
+  /** What a click on this link should do (see routeOf), or null to leave it to the browser. */
+  function linkRoute(a) {
+    if (!a || a.hasAttribute('download') || a.hasAttribute('data-no-bloom')) return null;
+    var target = (a.getAttribute('target') || '').toLowerCase();
+    if (target && target !== '_self') return null;                   // target="_blank" and friends: new tab or window
+    var raw = a.getAttribute('href');
+    if (raw && raw.charAt(0) === '#') return { jump: raw };           // #section: always this page
+    return routeOf(typeof a.href === 'string' ? a.href : new URL(raw, document.baseURI).href);
   }
 
-  // One click handler for every Bloom link. Cmd/Ctrl/Shift/Alt-clicks and
-  // middle-clicks are left to the browser (new tab or window, no transition).
-  nativeAdd.call(document, 'click', function (e) {
+  /** #section links keep the browser's own jump (focus, address bar, history), scrolled smoothly. */
+  var smoothTimer = null;
+  function smooth(on) {
+    clearTimeout(smoothTimer);
+    document.documentElement.style.scrollBehavior = on ? 'smooth' : '';
+    if (on) smoothTimer = setTimeout(function () { smooth(false); }, 1000);
+  }
+  function jump(e, a, hash) {
+    positions[entryId] = window.scrollY;                             // for the back button
+    if (!reducedMotion()) smooth(true);
+    // With a <base> tag (the 404 page) "#main" would point at another page: stay on this one.
+    if (typeof a.href === 'string' && a.href.split('#')[0] !== location.href.split('#')[0]) {
+      e.preventDefault();
+      location.hash = hash;
+    }
+  }
+
+  // A link the click handler left to the browser on purpose: the navigate handler
+  // below must not pick that same navigation up again.
+  var letGo = false;
+  function leaveToBrowser() {
+    letGo = true;
+    setTimeout(function () { letGo = false; }, 0);
+  }
+
+  // One click handler for every link on every page. It listens on window, so a
+  // page's own click handlers run first and can still take over (preventDefault).
+  // Cmd/Ctrl/Shift/Alt-clicks and middle-clicks are left to the browser.
+  nativeAdd.call(window, 'click', function (e) {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    var a = bloomLink(e.target);
-    if (!a) return;
+    var a = e.target && e.target.closest ? e.target.closest('a[href], area[href]') : null;
+    var r = linkRoute(a);
+    if (!r) { if (a) leaveToBrowser(); return; }                     // data-no-bloom, download, new tab, another site
+    if (busy) { e.preventDefault(); return; }                        // one transition at a time
+    if (r.jump) { jump(e, a, r.jump); return; }
     e.preventDefault();
-    if (busy) return;                                    // one transition at a time
-    var tab = !!a.closest('.seg');
-    // Already there: the active tab (whatever its filters), or the same company page.
-    if (tab ? pageOf(a.href) === pageOf(location.href) : keyOf(a.href) === keyOf(location.href)) return;
-    var ticker = a.closest('.ticker');
-    if (ticker) ticker.classList.add('ticker-frozen');   // a clicked pill stays under the cursor
-    bloom(a.href, { tab: tab });
+    if (r.same) return;                                              // already on that page
+    bloom(r.page, { from: a });
   });
 
   if (canSwap) {
     entryId = (history.state && history.state.bloomId) || stamp(newId());
+    pageTabs[pageOf(location.href)] = document.body.getAttribute('data-page') || '';
+    NAV.forEach(function (n) { pageTabs[pageOf(n[0])] = n[2]; });
 
-    // Warm the cache when a Bloom link is about to be clicked (once per page type).
+    // Warm the cache when a page link is about to be clicked (once per page type).
     var warm = function (e) {
-      var a = bloomLink(e.target);
-      if (!a) return;
-      var path = pageOf(a.href);
-      if (warmed[path] || keyOf(a.href) === rendered) return;
+      var a = e.target && e.target.closest ? e.target.closest('a[href], area[href]') : null;
+      var r = linkRoute(a);
+      if (!r || !r.page) return;
+      var path = pageOf(r.page);
+      if (warmed[path]) return;
       warmed[path] = true;
-      load(a.href).catch(function () { warmed[path] = false; });
+      load(r.page).catch(function () { warmed[path] = false; });
     };
     nativeAdd.call(document, 'pointerover', warm);
     nativeAdd.call(document, 'focusin', warm);
 
+    // Back and forward.
     nativeAdd.call(window, 'popstate', function () {
+      var known = history.state && history.state.bloomId; // none: a new #section jump, not back/forward
       positions[entryId] = window.scrollY;               // bookmark the entry we are leaving
-      entryId = (history.state && history.state.bloomId) || stamp(newId());
-      if (keyOf(location.href) === rendered) return;     // only the #hash changed
+      entryId = known || stamp(newId());
+      if (keyOf(location.href) === rendered) {           // only the #section changed: no page change
+        var y = positions[entryId], section = hashTarget(location.hash);
+        var glide = known && document.documentElement.style.scrollBehavior;
+        if (known) smooth(false);                        // back/forward stops a #section jump still gliding
+        var place = function () {
+          if (y != null) scrollToY(y);
+          else if (section) section.scrollIntoView();
+        };
+        if (busy) return;
+        place();
+        if (glide) requestAnimationFrame(function () { place(); requestAnimationFrame(place); }); // its last step lands late
+        return;
+      }
       if (busy) { pendingPop = true; return; }
-      bloom(location.href, { tab: true, pop: true });
+      bloom(location.href, { pop: true });
+    });
+    // A #section link added a history entry: give it an id like every other entry.
+    nativeAdd.call(window, 'hashchange', function () {
+      if (!history.state || !history.state.bloomId) entryId = stamp(newId());
+    });
+  }
+
+  // Page changes started from code (location.href = …, location.assign, GET forms),
+  // where the browser supports the Navigation API. Refreshes, back/forward to an
+  // entry from an earlier page load, and POST forms are left alone.
+  if (window.navigation && typeof window.navigation.addEventListener === 'function') {
+    window.navigation.addEventListener('navigate', function (e) {
+      if (leaving || letGo || !e.cancelable || e.hashChange || e.downloadRequest || e.formData) return;
+      if (e.navigationType === 'reload' || e.navigationType === 'traverse') return;
+      if (!e.destination || e.destination.sameDocument) return;
+      var r = routeOf(e.destination.url);
+      if (!r || !r.page) return;
+      e.preventDefault();
+      go(r.page, null, e.navigationType === 'replace');
     });
   }
 
@@ -560,10 +702,11 @@
     });
     var seg = document.querySelector('.seg');
     if (seg) seg.classList.remove('seg-sliding', 'seg-settling');
-    Array.prototype.forEach.call(document.querySelectorAll('.ticker-frozen'), function (t) { t.classList.remove('ticker-frozen'); });
     setActive(tabLink(document.body.getAttribute('data-page')));
     busy = false;
     pendingPop = false;
+    leaving = false;
+    queued = null;
     if (pushed) { try { history.scrollRestoration = 'manual'; } catch (err) { /* ignore */ } }
   });
 
