@@ -37,7 +37,6 @@
   --accent-blue: #0A7CFF;
   --accent-blue-top: #2B8FFF;
   --accent-blue-bottom: #0871EB;
-  --accent-pink: #F2509B;
   --badge-yellow-bg: #FFF3C4;
   --badge-yellow-text: #8A6A00;
   --scrim: rgba(30, 30, 30, 0.18);
@@ -117,9 +116,12 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; background: var(--surf
   padding-top: 8px;
   padding-bottom: 8px;
 }
-.logo-link { grid-area: logo; justify-self: start; display: inline-flex; border-radius: 18px; transition: transform var(--med) var(--ease); }
+/* The logo (an inline SVG line mark, see LOGO in assets/js/core.js) takes its colour from `color`
+   and is sized by height only, so its tall shape never stretches. Hover tilt: the angle and scale
+   are on .logo-link:hover; the duration and easing are --med (200ms) and --ease (ease-out). */
+.logo-link { grid-area: logo; justify-self: start; display: inline-flex; border-radius: 18px; transform-origin: center; transition: transform var(--med) var(--ease); }
 .logo-link:hover { transform: rotate(-4deg) scale(1.03); }
-.logo-mark { width: 56px; height: 56px; }
+.logo-mark { height: 56px; width: auto; color: var(--text); }
 
 .seg {
   grid-area: nav;
@@ -559,7 +561,7 @@ a.list-item:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover)
 /* ---------- footer ---------- */
 .site-footer { margin-top: 140px; padding: 64px 24px 140px; text-align: center; border-top: 1px solid var(--border); }
 .footer-brand { display: inline-flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 800; }
-.footer-brand .logo-mark { width: 44px; height: 44px; }
+.footer-brand .logo-mark { height: 44px; }
 .footer-tag { margin: 14px auto 0; max-width: 480px; color: var(--text-secondary); }
 .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 26px; }
 .footer-links a { padding: 8px 14px; border-radius: var(--radius-pill); font-weight: 700; color: var(--text-secondary); transition: color var(--fast) var(--ease), background-color var(--fast) var(--ease); }
@@ -594,7 +596,7 @@ a.list-item:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover)
 }
 @media (max-width: 640px) {
   :root { --gutter: 20px; }
-  .logo-mark { width: 48px; height: 48px; }
+  .logo-mark { height: 48px; }
   .btn-primary { height: 48px; font-size: 16px; padding: 0 18px; }
   .seg a { height: 42px; padding: 0 20px; font-size: 16px; }
   .hero { padding: 44px 8px 44px; }
@@ -621,6 +623,7 @@ a.list-item:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover)
   .ticker-track { animation: none !important; }
   .ticker-row { overflow-x: auto; scrollbar-width: none; }
   .ticker-group[aria-hidden="true"] { display: none; }
+  .logo-link:hover { transform: none; }
 }
 
 /* ---------- page transition Bloom (driven by assets/js/bloom.js; timings and logo size live there) ---------- */
@@ -644,3 +647,6 @@ a.list-item:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover)
 /* Steps 2–5: the overlay below the header and the logo in the middle of the screen */
 .bloom-cover { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; background: var(--bg); }
 .bloom-logo { position: fixed; inset: 0; z-index: 61; display: grid; place-items: center; pointer-events: none; }
+/* it turns and pulses around its centre, with a faint lavender glow (the header logo and favicon stay crisp) */
+.bloom-mark, .bloom-breathe { transform-origin: center; }
+.bloom-logo svg { display: block; filter: drop-shadow(0 0 10px rgba(120, 120, 200, 0.18)); }

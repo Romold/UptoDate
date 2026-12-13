@@ -59,7 +59,7 @@ The look follows a written style brief from the project owner: soft, calm and ai
 
 - **Colours, sizes and motion are CSS variables** at the top of `assets/css/styles.css` (`--bg`, `--text`, `--accent-blue`, `--shadow-soft`, `--radius-card` and so on). Change them there to restyle the whole site.
 - **Font:** [Nunito](https://github.com/googlefonts/nunito), bundled in `assets/fonts/` (SIL Open Font License), with Figtree and Rubik as fallbacks.
-- **Colour sparingly:** blue is used only for the main button and pink only for the logo. Everything else is neutral, so the cover images carry the colour.
+- **Colour sparingly:** blue is used only for the main button. Everything else is neutral (the logo is a single line in the text colour), so the cover images carry the colour.
 - **Funding ticker:** three rows of pills that loop slowly in alternating directions, built with CSS animation. Hover over a row to pause it.
 - **Cover images** are painted by code (`UD.cover` in `assets/js/core.js`): each company gets a landscape, seascape, lake, cloudy sky, rolling hills or colour field from a hand-picked palette, with brushy edges and a little grain. Set `image` on a startup to use your own picture instead.
 - **Accessibility:** soft blue focus rings for keyboard users, and if your system asks for reduced motion the ticker stops and becomes a row you can scroll.
@@ -322,10 +322,12 @@ UptoDate/
 ├── submit.html           Submit-a-startup form
 ├── about.html            About, credits & sources
 ├── 404.html              "Page not found" page
+├── manifest.json         App icons for phones' home screens
 ├── assets/
 │   ├── css/styles.css    All styling; design tokens (colours, sizes, motion) at the top
 │   ├── fonts/            Nunito font files + OFL.txt licence
-│   ├── img/favicon.svg   Site icon (the pink logo)
+│   ├── img/logo.svg      The logo artwork (the site shows an inline copy: LOGO in core.js)
+│   ├── img/icon*.png, icon.svg, apple-touch-icon.png   Browser-tab and app icons made from it
 │   └── js/
 │       ├── data.js       ← ALL CONTENT LIVES HERE (demo data)
 │       ├── core.js       Shared helpers, header/footer, cover art, ticker, cards, filter sheet
@@ -464,7 +466,8 @@ These parts are deliberately demo-only, because the site has no back end:
 - **Inspiration:** the idea of a visual showcase of startups that have just raised, with investor, jobs and funding-update sections, was inspired by [startups.gallery](https://startups.gallery/). UptoDate is independent and not affiliated with it. No text, images, code or data were copied from it. The site couldn't even be opened from the environment where this project was built.
 - **Visual style:** follows a written style brief supplied by the project owner (colours, type sizes, spacing, radii and layout), implemented in this project's own code.
 - **Font:** [Nunito](https://github.com/googlefonts/nunito) by the Nunito Project Authors, self-hosted from the [Fontsource](https://fontsource.org/fonts/nunito) package `@fontsource-variable/nunito` 5.3.1, under the SIL Open Font License 1.1 (`assets/fonts/OFL.txt`).
-- **Everything else** was made for this project: the name, the pink logo, copy, sample data, painted cover images, company icons and interface icons.
+- **Logo:** a line mark supplied by the project owner (`assets/img/logo.svg`). The file's embedded Content Credentials (C2PA) record that Claude provided it and may have created or edited it.
+- **Everything else** was made for this project: the name, copy, sample data, painted cover images, company icons and interface icons.
 - **AI assistance:** the code, copy, artwork generator and sample data were drafted with an AI coding assistant (Claude, by Anthropic) following the project owner's instructions, style brief and plagiarism-avoidance checklist. Review it yourself, and run the copy through a similarity checker, before publishing.
 
 The full sources log, with URLs and access dates, is in **[SOURCES.md](SOURCES.md)**.

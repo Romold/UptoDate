@@ -33,7 +33,7 @@
     // Step 3: the logo appears in the middle of the screen
     logoDelay: 150,          // starts this long after the click
     logoIn: 300,             // fade + scale + rotate in
-    logoSize: 72,            // px
+    logoSize: 72,            // px tall (the width follows the logo's shape)
     logoFromScale: 0.85,     // starts at this scale...
     logoFromTurn: -12,       // ...and this rotation in degrees, then settles to 1 and 0
     breatheScale: 1.04,      // gentle pulse while the next page loads (1 → 1.04 → 1)
@@ -371,7 +371,7 @@
       logo.setAttribute('aria-hidden', 'true');
       logo.innerHTML = '<div class="bloom-mark"><div class="bloom-breathe">' + (UD.logoMark || '') + '</div></div>';
       var svg = logo.querySelector('svg');
-      if (svg) { svg.style.width = svg.style.height = BLOOM.logoSize + 'px'; }
+      if (svg) { svg.style.height = BLOOM.logoSize + 'px'; svg.style.width = 'auto'; }
       document.body.appendChild(logo);
       c.logo = logo;
       c.mark = logo.firstChild;

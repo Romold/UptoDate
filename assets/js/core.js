@@ -642,12 +642,11 @@
   /* ------------------------------------------------------------------
    * Site chrome
    * ------------------------------------------------------------------ */
-  var LOGO = '<svg class="logo-mark" viewBox="5 2 46 46" aria-hidden="true">' +
-    '<path d="M28.6 14.2c-.4-4.6 2.4-8.6 7.6-9.7 1.1 5.3-2 9.2-7.6 9.7z" fill="#F7A3C9"/>' +
-    '<path d="M28 13.8c10.4 0 18.6 6.6 19.4 16.4.9 10.6-6.6 17.6-19.4 17.6S7.7 40.8 8.6 30.2C9.4 20.4 17.6 13.8 28 13.8z" fill="#F2509B"/>' +
-    '<ellipse cx="21.2" cy="29.4" rx="2.5" ry="3" fill="#FFF8FB"/><ellipse cx="34.8" cy="29.4" rx="2.5" ry="3" fill="#FFF8FB"/>' +
-    '<path d="M23.2 36.2c2.8 2.6 6.8 2.6 9.6 0" fill="none" stroke="#FFF8FB" stroke-width="2.6" stroke-linecap="round"/>' +
-    '<ellipse cx="16.6" cy="35" rx="2.6" ry="1.6" fill="#FF86BC" opacity=".8"/><ellipse cx="39.4" cy="35" rx="2.6" ry="1.6" fill="#FF86BC" opacity=".8"/></svg>';
+  // The logo: a single-colour line mark (master copy: assets/img/logo.svg). Its stroke follows
+  // the CSS color property (--text, set in styles.css); size it by height and the width follows.
+  var LOGO = '<svg class="logo-mark" viewBox="277 158 470 708" fill="none" aria-hidden="true">' +
+    '<path d="M680 437 V375 A185 185 0 0 0 310 375 V510 H511 V730 A103 103 0 1 0 612 627 H297" ' +
+    'stroke="currentColor" stroke-width="26" stroke-linecap="butt" stroke-linejoin="miter"/></svg>';
   UD.logoMark = LOGO;
 
   var NAV = [['index.html', 'Explore', 'explore'], ['jobs.html', 'Jobs', 'jobs'], ['news.html', 'News', 'news']];
@@ -709,6 +708,13 @@
   (function mount() {
     var main = document.getElementById('main');
     if (!main) return;
+    // App icons (manifest.json). Only when served: a page opened from disk cannot read a manifest.
+    if (/^https?:$/.test(location.protocol) && !document.querySelector('link[rel="manifest"]')) {
+      var manifest = document.createElement('link');
+      manifest.rel = 'manifest';
+      manifest.href = 'manifest.json';
+      document.head.appendChild(manifest);
+    }
     main.insertAdjacentHTML('beforebegin', headerHTML(document.body.getAttribute('data-page')));
     main.insertAdjacentHTML('afterend', footerHTML());
     document.body.insertAdjacentHTML('beforeend', joinHTML());

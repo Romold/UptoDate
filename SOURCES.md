@@ -35,7 +35,8 @@ The reference site couldn't be opened, so the concept was understood from public
 
 | Item | Where | Origin |
 | --- | --- | --- |
-| Name and branding ("UptoDate", the pink smiling-sprout logo) | `assets/img/favicon.svg`, `LOGO` in `assets/js/core.js` | Original |
+| Name ("UptoDate") | Page titles, header and footer | Original |
+| Logo (a single-colour line mark) | `assets/img/logo.svg`, `LOGO` in `assets/js/core.js`, and the icons made from it in `assets/img/` | Supplied by the project owner (13 Dec 2026). The file's embedded Content Credentials (C2PA) record that Claude provided it and may have created or edited it. It replaced the earlier pink smiling-sprout logo drawn for the redesign. |
 | All interface copy and page text | `*.html`, `assets/js/pages/*.js` | Original, written for this project |
 | Demo dataset: 40 startups, 15 investors, 85 rounds, 86 jobs, founders | `assets/js/data.js` | **Fictional**, invented for this project. Any resemblance to real organisations or people is coincidental. |
 | Company icons | Generated at runtime by `UD.logo()` in `assets/js/core.js` | Original geometric shapes |
@@ -93,7 +94,7 @@ The code, interface copy, cover-art generator and sample data were drafted with 
 - It tried to open the reference site, could not, and recorded that above.
 - It checked the site's copy for phrases that overlapped the third-party descriptions it had seen, and reworded them.
 - It made sure every factual-looking claim (funding amounts, investors, founders) belongs to a fictional company, so the site doesn't present invented facts about real businesses.
-- For the redesign, it wrote new headlines and labels rather than reusing the example text in the style brief, drew a new logo, and checked the result against each point of the brief with automated browser tests.
+- For the redesign, it wrote new headlines and labels rather than reusing the example text in the style brief, drew a new logo (since replaced by the owner's line mark), and checked the result against each point of the brief with automated browser tests.
 
 **Not yet done:** an independent similarity scan. The assistant could not run a third-party plagiarism checker from its environment, so the owner should do that before publishing (see the checklist below).
 
