@@ -392,7 +392,7 @@ The site can fill itself with **real European startups and their funding rounds*
 3. **Let the workflow open pull requests.** Go to **Settings → Actions → General → Workflow permissions**, tick **Allow GitHub Actions to create and approve pull requests**, then **Save**.
 4. **Run the first fill.** Open the **Actions** tab and choose **Update startup data**, then **Run workflow**. Set **backfill_pages** to `4` and start it. That reads the last 4 pages of the EU-Startups funding feed (about 40 articles) as well as the newest news. It can take up to an hour: after 45 minutes the run stops sending articles to Claude and leaves the rest for the next day.
 
-After that it runs by itself every day at 05:17 UTC.
+After that it runs by itself every day at 05:17 UTC. (In a public repository, GitHub pauses scheduled workflows after 60 days without any activity in the repository. If that happens, open **Actions → Update startup data** and choose **Enable workflow**.)
 
 ### Review and publish
 
