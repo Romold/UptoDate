@@ -53,13 +53,19 @@
 
   function story(x) {
     var s = x.startup, r = x.round;
-    var rest = r.investors.slice(1);
-    var text = '<a href="' + UD.startupUrl(s) + '">' + esc(s.name) + '</a> raised a <b>' + UD.money(r.amount) + ' ' + esc(r.stage) + '</b> round led by ' + invLink(r.lead);
-    if (rest.length) text += ', with ' + UD.list(rest.map(invLink)) + ' joining';
+    var rest = r.investors.filter(function (v) { return r.leads.indexOf(v) < 0; });
+    var text = '<a href="' + UD.startupUrl(s) + '">' + esc(s.name) + '</a> raised ' + UD.roundPhrase(r);
+    if (r.leads.length) {
+      text += ' led by ' + UD.list(r.leads.map(invLink));
+      if (rest.length) text += ', with ' + UD.list(rest.map(invLink)) + ' joining';
+    } else if (rest.length) {
+      text += ' from ' + UD.list(rest.map(invLink));
+    }
     text += '. ' + esc(s.tagline) + '.';
     return '<article class="list-item news-item">' + UD.logo(s) +
       '<div><p class="news-text">' + text + '</p>' +
       '<div class="news-foot"><span>' + UD.date(r.date) + '</span><span aria-hidden="true">·</span><span>' + esc(s.industryObj.short) + '</span><span aria-hidden="true">·</span><span>' + esc(s.city) + '</span>' +
+      (r.sources.length ? '<span aria-hidden="true">·</span><span>via ' + UD.sourceLinks(r.sources) + '</span>' : '') +
       UD.featuredBadge(s) + '</div></div></article>';
   }
 
@@ -73,7 +79,7 @@
         var k = x.round.date.slice(0, 7);
         if (!byKey[k]) { byKey[k] = { key: k, items: [], total: 0 }; groups.push(byKey[k]); }
         byKey[k].items.push(x);
-        byKey[k].total += x.round.amount;
+        byKey[k].total += x.round.base;
       });
       $('feed').innerHTML = groups.map(function (g) {
         return '<section class="month" aria-labelledby="m-' + g.key + '"><div class="month-head"><h2 id="m-' + g.key + '">' + UD.month(g.key + '-01') + '</h2>' +

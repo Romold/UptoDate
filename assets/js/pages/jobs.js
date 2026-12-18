@@ -10,8 +10,10 @@
   });
   var companies = {};
   jobs.forEach(function (j) { companies[j.startup.slug] = 1; });
-  $('hero-sub').textContent = 'Fresh funding usually means fresh hiring. ' + UD.plural(jobs.length, 'open role') + ' at ' +
-    Object.keys(companies).length + ' companies in the gallery, newest rounds first.';
+  $('hero-sub').textContent = !jobs.length && UD.live
+    ? 'Fresh funding usually means fresh hiring. Open roles at the companies in the gallery aren’t tracked yet.'
+    : 'Fresh funding usually means fresh hiring. ' + UD.plural(jobs.length, 'open role') + ' at ' +
+      Object.keys(companies).length + ' companies in the gallery, newest rounds first.';
 
   function distinct(fn) {
     var seen = {}, out = [];
@@ -58,15 +60,16 @@
     var s = j.startup;
     return '<a class="list-item" href="' + UD.startupUrl(s) + '#jobs">' + UD.logo(s) +
       '<div><div class="li-title">' + esc(j.title) + '</div>' +
-      '<div class="li-sub">' + esc(s.name) + ' <span class="muted">·</span> ' + UD.money(s.latest.amount) + ' ' + esc(s.stage) + ' <span class="muted">·</span> ' + UD.shortDate(s.latest.date) + '</div></div>' +
+      '<div class="li-sub">' + esc(s.name) + (s.latest ? ' <span class="muted">·</span> ' + esc(UD.roundLabel(s.latest)) + ' <span class="muted">·</span> ' + UD.shortDate(s.latest.date) : '') + '</div></div>' +
       '<div class="li-tags">' + (/^remote/i.test(j.location) ? '' : '<span class="tag">' + esc(WORKPLACE_LABEL[j.workplace] || j.workplace) + '</span>') +
       '<span class="tag">' + esc(j.location) + '</span></div></a>';
   }
 
   function render() {
     var list = jobs.filter(function (j) { return test(j, state); });
-    $('list').innerHTML = list.length ? list.map(item).join('') :
-      UD.empty('No roles match', 'Try another team or workplace, or clear the filters to see every role.', '<button class="btn" type="button" data-clear-all>Clear filters</button>');
+    $('list').innerHTML = list.length ? list.map(item).join('') : !jobs.length
+      ? UD.empty('No open roles yet', 'Hiring isn’t tracked yet. Browse the startups instead.', '<a class="btn" href="index.html">See all startups</a>')
+      : UD.empty('No roles match', 'Try another team or workplace, or clear the filters to see every role.', '<button class="btn" type="button" data-clear-all>Clear filters</button>');
     UD.resultLine($('result-line'), list.length, jobs.length, ['role', 'roles'], sheet);
     UD.setQS(state);
   }

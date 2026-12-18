@@ -1,0 +1,202 @@
+# Daily update of the startup data.
+#
+# Reads the European startup news feeds, extracts new funding rounds with the
+# Claude API (pipeline/run.mjs), captures website images for new startups and
+# regenerates assets/js/data.js. The result goes to one rolling pull request
+# from the `data-updates` branch, with a comment for each day that found
+# something. Merge the pull request to publish; close it to throw the changes
+# away (the next run starts again from the main branch).
+#
+# Setup (Settings > Secrets and variables > Actions):
+#   secret   ANTHROPIC_API_KEY  required
+#   variable CRAWLER_CONTACT    optional: a URL or email shown in the crawler's User-Agent
+#   variable UPDATE_MODE        optional: set to "commit" to commit straight to the main branch
+#   variable TRACKER_MODEL      optional: another Claude model id
+# and allow pull requests from Actions:
+#   Settings > Actions > General > Workflow permissions >
+#   "Allow GitHub Actions to create and approve pull requests".
+
+name: Update startup data
+
+on:
+  schedule:
+    - cron: '17 5 * * *'   # every day at 05:17 UTC
+  workflow_dispatch:
+    inputs:
+      backfill_pages:
+        description: 'Older pages of the EU-Startups funding feed to read as well (0-20; 4 is a good first fill)'
+        required: false
+        default: '0'
+      images:
+        description: 'Capture website images for new startups'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-startup-data
+  cancel-in-progress: false
+
+env:
+  DATA_BRANCH: data-updates
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - name: Check the API key is set
+        id: check
+        env:
+          HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+        run: |
+          if [ "$HAS_KEY" = "true" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          msg="ANTHROPIC_API_KEY is not set, so the data was not updated. Add it under Settings > Secrets and variables > Actions."
+          printf '### Startup data update skipped\n\n%s\n' "$msg" >> "$GITHUB_STEP_SUMMARY"
+          echo "ready=false" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then echo "::error::$msg"; exit 1; fi
+          echo "::warning::$msg"
+
+  update:
+    needs: setup
+    if: needs.setup.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      # Scheduled runs always start on the default branch, so ref_name is the fallback there.
+      BASE_BRANCH: ${{ github.event.repository.default_branch || github.ref_name }}
+      UPDATE_MODE: ${{ vars.UPDATE_MODE }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch || github.ref_name }}
+          fetch-depth: 0
+
+      - name: Prepare the branch
+        id: branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [ "$UPDATE_MODE" = "commit" ]; then
+            echo "Committing straight to $BASE_BRANCH."
+            exit 0
+          fi
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=$BASE_BRANCH&head=$GITHUB_REPOSITORY_OWNER:$DATA_BRANCH" --jq '.[0].number // empty')
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+          # The branch is rebuilt from the main branch every day. While its pull request is
+          # open, the tracker's own files are carried over, so nothing found so far is lost
+          # and articles already read are not sent to Claude again.
+          git checkout -B "$DATA_BRANCH" "origin/$BASE_BRANCH"
+          if [ -n "$pr" ]; then
+            old="origin/$DATA_BRANCH"
+            if ! git diff --quiet "$(git merge-base "origin/$BASE_BRANCH" "$old")" "origin/$BASE_BRANCH" -- data/tracker.json; then
+              echo "::error::data/tracker.json changed on $BASE_BRANCH while pull request #$pr was open. Merge or close #$pr, then run this workflow again."
+              exit 1
+            fi
+            for f in data/tracker.json data/last-run.json assets/img/startups; do
+              if git cat-file -e "$old:$f" 2>/dev/null; then git checkout "$old" -- "$f"; fi
+            done
+            echo "Continuing pull request #$pr."
+          else
+            echo "No open pull request: starting fresh from $BASE_BRANCH."
+          fi
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: pipeline/package-lock.json
+
+      - name: Install and test the tracker
+        working-directory: pipeline
+        run: |
+          npm ci
+          npm test
+
+      - name: Install the browser for website images
+        if: github.event_name != 'workflow_dispatch' || inputs.images
+        working-directory: pipeline
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the tracker
+        working-directory: pipeline
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CRAWLER_CONTACT: ${{ vars.CRAWLER_CONTACT }}
+          TRACKER_MODEL: ${{ vars.TRACKER_MODEL }}
+          BACKFILL: ${{ inputs.backfill_pages }}
+          IMAGES: ${{ github.event_name != 'workflow_dispatch' || inputs.images }}
+        run: |
+          args=()
+          if [ -n "$BACKFILL" ] && [ "$BACKFILL" != "0" ]; then
+            if ! [[ "$BACKFILL" =~ ^[0-9]{1,2}$ ]] || [ "$BACKFILL" -gt 20 ]; then
+              echo "::error::backfill_pages must be a whole number from 0 to 20."
+              exit 1
+            fi
+            args+=(--backfill "$BACKFILL")
+          fi
+          if [ "$IMAGES" != "true" ]; then args+=(--no-images); fi
+          node run.mjs "${args[@]}"
+
+      - name: Check the data
+        run: node scripts/check.js
+
+      - name: Commit and push
+        id: commit
+        run: |
+          git add -A data assets/js/data.js
+          if [ -d assets/img/startups ]; then git add -A assets/img/startups; fi
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git commit -q -m "$(node pipeline/summary.mjs --line)"
+          if [ "$UPDATE_MODE" = "commit" ]; then
+            git push origin "HEAD:$BASE_BRANCH"
+          else
+            old=$(git rev-parse -q --verify "refs/remotes/origin/$DATA_BRANCH" || true)
+            git push --force-with-lease="refs/heads/$DATA_BRANCH:$old" origin "HEAD:refs/heads/$DATA_BRANCH"
+          fi
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Write the run summary
+        run: node pipeline/summary.mjs >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open or update the pull request
+        if: steps.commit.outputs.pushed == 'true' && env.UPDATE_MODE != 'commit'
+        env:
+          PR: ${{ steps.branch.outputs.pr }}
+        run: |
+          node pipeline/summary.mjs > "$RUNNER_TEMP/summary.md"
+          if [ -z "$PR" ]; then
+            cat > "$RUNNER_TEMP/body.md" <<'EOF'
+          New European startups and funding rounds found by the daily tracker (`.github/workflows/update-data.yml`).
+
+          Each daily run adds to this pull request and leaves a comment with what it found. Before merging, skim the new entries on the startup pages: the facts come from the linked news reports, and the descriptions were written with AI.
+
+          - **Merge** to publish the changes.
+          - **Close** to throw them away; the next run starts again from the main branch.
+          - To fix a startup or hide it, edit `data/overrides.json` on the main branch; the next run applies it.
+
+          Please don't commit to this branch by hand: it is rebuilt every day.
+          EOF
+            if ! PR=$(gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Startup data updates" -f head="$DATA_BRANCH" -f base="$BASE_BRANCH" -F body=@"$RUNNER_TEMP/body.md" --jq .number); then
+              echo "::error::The $DATA_BRANCH branch was pushed, but the pull request could not be opened. Allow it under Settings > Actions > General > Workflow permissions > Allow GitHub Actions to create and approve pull requests, or open it by hand."
+              exit 1
+            fi
+            echo "Opened pull request #$PR."
+            NEW=1
+          fi
+          if [ -n "${NEW:-}" ] || node pipeline/summary.mjs --notable; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@"$RUNNER_TEMP/summary.md" --jq .html_url
+          fi

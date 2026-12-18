@@ -8,12 +8,14 @@
   var all = UD.investors.slice().sort(function (a, b) {
     return b.portfolio.length - a.portfolio.length || (a.lastDate < b.lastDate ? 1 : -1);
   });
-  $('hero-sub').textContent = UD.totals.investors + ' funds, accelerators and angel networks backed the companies in the gallery. Here is what each of them tends to look for.';
+  $('hero-sub').textContent = UD.live
+    ? UD.totals.investors + ' funds, angels and public investors took part in the rounds we tracked. See who backed whom.'
+    : UD.totals.investors + ' funds, accelerators and angel networks backed the companies in the gallery. Here is what each of them tends to look for.';
 
   var types = [];
   all.forEach(function (i) { if (types.indexOf(i.type) < 0) types.push(i.type); });
   var cities = [];
-  all.forEach(function (i) { if (cities.indexOf(i.city) < 0) cities.push(i.city); });
+  all.forEach(function (i) { var c = i.city || i.country; if (c && cities.indexOf(c) < 0) cities.push(c); });
   cities.sort();
 
   var state = {
@@ -24,10 +26,10 @@
   };
 
   function test(inv, st) {
-    var hay = (inv.name + ' ' + inv.type + ' ' + inv.city + ' ' + inv.blurb + ' ' + inv.portfolio.map(function (s) { return s.name; }).join(' ')).toLowerCase();
+    var hay = (inv.name + ' ' + inv.type + ' ' + inv.city + ' ' + (inv.country || '') + ' ' + inv.blurb + ' ' + inv.portfolio.map(function (s) { return s.name; }).join(' ')).toLowerCase();
     return (!st.type || inv.type === st.type) &&
       (!st.focus || inv.focus.indexOf(st.focus) > -1) &&
-      (!st.city || inv.city === st.city) &&
+      (!st.city || (inv.city || inv.country) === st.city) &&
       UD.textMatch(hay, st.q);
   }
 
@@ -51,8 +53,8 @@
     var stack = inv.portfolio.slice(0, 4).map(function (s) { return UD.logo(s); }).join('');
     return '<a class="inv-card" href="' + UD.investorUrl(inv) + '">' + UD.avatar(inv) +
       '<div class="inv-name">' + esc(inv.name) + '</div>' +
-      '<div class="inv-sub">' + esc(inv.type) + ' · ' + esc(inv.city) + '</div>' +
-      '<p class="inv-blurb">' + esc(inv.blurb) + '</p>' +
+      '<div class="inv-sub">' + esc([inv.type, inv.city || inv.country || ''].filter(Boolean).join(' · ')) + '</div>' +
+      '<p class="inv-blurb">' + esc(UD.investorBlurb(inv)) + '</p>' +
       '<div class="inv-foot"><span class="logo-stack">' + stack + '</span></div>' +
       '<div class="inv-foot" style="margin-top:0;padding-top:0"><b>' + UD.plural(inv.portfolio.length, 'company', 'companies') + '</b> · led ' + UD.plural(inv.led, 'round') +
       (inv.lastDate ? ' · last ' + UD.shortDate(inv.lastDate) : '') + '</div></a>';
