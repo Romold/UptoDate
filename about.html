@@ -33,22 +33,10 @@
         <li><a href="submit.html">Submit a startup</a>: a form that turns a suggestion into an entry ready to paste into the data file.</li>
       </ul>
 
-      <div id="data">
-        <div data-when="live" hidden>
-        <h2>Where the data comes from</h2>
-        <p><strong>The companies and funding rounds on this site are real. They are collected every day from European startup news.</strong> <span data-counts></span></p>
-        <p>Every morning a small program reads what EU-Startups, Tech.eu, Trending Topics and Silicon Canals publish openly: their news feeds, or for Tech.eu its public list of new articles. It keeps funding rounds, and debut launches, of startups headquartered in Europe. An AI model (Claude, made by Anthropic) reads each story and fills in a fixed form: the company, the round, the amount and currency, and the investors. It also writes a short description of the company in its own words. The program then checks those answers against the article, merges reports of the same round from different outlets, and links every round to the articles it came from. The site owner reviews each day's changes before they go live.</p>
-        <p>The program reads feeds first and opens an article page only when a feed has no text. It follows each site's robots.txt, waits between requests and identifies itself as UptoDateBot. It never gets around paywalls, members-only posts or bot checks.</p>
-        <p>Amounts are shown in the currency each round was announced in. Totals are converted to euros with European Central Bank reference rates, so they are approximate. Open roles are not tracked yet.</p>
-        <p>If something is wrong, tell the site owner. Corrections and removals are applied by hand and survive the daily update.</p>
-        </div>
-        <div data-when="demo">
-          <h2>About the sample data</h2>
-          <p><strong>Every startup, founder, investor, job and funding round on this site is invented.</strong> <span data-counts></span></p>
-          <p>That was a deliberate choice. Funding amounts, investor names and hiring plans are factual claims about real businesses and real people. They could not be checked while this demo was being built, and printing made-up numbers next to real company names would mislead people. So the companies are fictional, their web addresses use the reserved <code>.example</code> domain (set aside for documentation by <a href="https://www.rfc-editor.org/rfc/rfc2606" target="_blank" rel="noopener">RFC 2606</a>), and any likeness to a real organisation or person is a coincidence.</p>
-          <p>To run the site with real listings, replace the entries in <code>assets/js/data.js</code>, keep the same shape, and run <code>npm run check</code> to validate them. The README explains each field.</p>
-        </div>
-      </div>
+      <h2 id="data">About the sample data</h2>
+      <p><strong>Every startup, founder, investor, job and funding round on this site is invented.</strong> <span id="data-counts"></span></p>
+      <p>That was a deliberate choice. Funding amounts, investor names and hiring plans are factual claims about real businesses and real people. They could not be checked while this demo was being built, and printing made-up numbers next to real company names would mislead people. So the companies are fictional, their web addresses use the reserved <code>.example</code> domain (set aside for documentation by <a href="https://www.rfc-editor.org/rfc/rfc2606" target="_blank" rel="noopener">RFC 2606</a>), and any likeness to a real organisation or person is a coincidence.</p>
+      <p>To run the site with real listings, replace the entries in <code>assets/js/data.js</code>, keep the same shape, and run <code>npm run check</code> to validate them. The README explains each field.</p>
 
       <h2 id="credits">Credits &amp; sources</h2>
       <p>The idea of a visual showcase of startups that have just raised, with investor, jobs and funding-update sections, was inspired by <a href="https://startups.gallery/" target="_blank" rel="noopener">startups.gallery</a>. UptoDate is an independent project and is not affiliated with or endorsed by it. Its name, logo, copy, data, code and artwork were made from scratch for this project.</p>
@@ -58,12 +46,6 @@
         <table class="src-table">
           <thead><tr><th>Source</th><th>Used for</th><th>Accessed</th></tr></thead>
           <tbody>
-            <tr data-when="live" hidden><td><a href="https://www.eu-startups.com/" target="_blank" rel="noopener">EU-Startups</a></td><td>Funding news from its public RSS feeds (members-only posts are skipped). Each round links to the article it came from.</td><td>Daily</td></tr>
-            <tr data-when="live" hidden><td><a href="https://tech.eu/" target="_blank" rel="noopener">Tech.eu</a></td><td>Funding news found through its news sitemap, reading free article pages. Its RSS feed is closed to crawlers by robots.txt, so it is not used.</td><td>Daily</td></tr>
-            <tr data-when="live" hidden><td><a href="https://www.trendingtopics.eu/" target="_blank" rel="noopener">Trending Topics</a></td><td>Funding news from its public RSS feed (English posts only).</td><td>Daily</td></tr>
-            <tr data-when="live" hidden><td><a href="https://siliconcanals.com/" target="_blank" rel="noopener">Silicon Canals</a></td><td>Funding news from its public RSS feed.</td><td>Daily</td></tr>
-            <tr data-when="live" hidden><td><a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" target="_blank" rel="noopener">European Central Bank reference rates</a></td><td>Converting amounts to euros for totals.</td><td>Daily</td></tr>
-            <tr data-when="live" hidden><td>Each company's own website</td><td>The picture on its card: a screenshot of the homepage, or the share image the site publishes.</td><td>When the company is added</td></tr>
             <tr><td><a href="https://startups.gallery/" target="_blank" rel="noopener">startups.gallery</a></td><td>Concept inspiration only: a browsable showcase of startups that recently raised, with investor, jobs and funding-update sections. Direct access was blocked, so nothing was copied.</td><td>9 Dec 2026 (attempted)</td></tr>
             <tr><td><a href="https://alternativeto.net/software/startups-gallery/about" target="_blank" rel="noopener">AlternativeTo: Startups Gallery listing</a></td><td>Third-party description of the reference site's features (seen as a search-result summary)</td><td>9 Dec 2026</td></tr>
             <tr><td><a href="https://fazier.com/launches/startups-gallery" target="_blank" rel="noopener">Fazier: Startups Gallery launch page</a></td><td>Third-party note that the reference site covers pre-seed to Series D and groups companies into themed collections (search-result summary)</td><td>9 Dec 2026</td></tr>
@@ -77,15 +59,13 @@
 
       <h3>Artwork, icons and fonts</h3>
       <ul>
-        <li data-when="live" hidden><strong>Card images:</strong> a screenshot of each company's own homepage, or the share image its site publishes, taken once when the company is added. Cookie banners are hidden in the screenshot, never clicked. Where neither picture is available, the card shows a painting made by this project's own code (<code>assets/js/core.js</code>).</li>
-        <li data-when="demo"><strong>Card images:</strong> painted by this project's own code (<code>assets/js/core.js</code>). Each company gets a landscape, seascape, sky or colour field built from a hand-picked palette, with brushy edges and a little grain. No photos, stock images or screenshots are used.</li>
+        <li><strong>Card images:</strong> painted by this project's own code (<code>assets/js/core.js</code>). Each company gets a landscape, seascape, sky or colour field built from a hand-picked palette, with brushy edges and a little grain. No photos, stock images or screenshots are used.</li>
         <li><strong>Logo, company icons and interface icons:</strong> simple shapes drawn for this project as inline SVG.</li>
         <li><strong>Font:</strong> Nunito, under the SIL Open Font License 1.1 (see the table above).</li>
       </ul>
 
       <h2 id="ai">How this site was made</h2>
       <p>The code, interface copy, artwork generator and sample data were drafted with help from an AI coding assistant (Claude, made by Anthropic), working from the project owner's instructions, style brief and plagiarism checklist. The aim was original wording throughout rather than paraphrase of any existing site. The owner should still review the content and run it through a similarity checker such as <a href="https://www.grammarly.com/plagiarism-checker" target="_blank" rel="noopener">Grammarly's plagiarism checker</a> before publishing it anywhere public.</p>
-      <p data-when="live" hidden>The company descriptions are written by an AI model (Claude) from the news reports credited on each company's page, in its own words. The program rejects descriptions that reuse phrases from the article, and the owner reviews each day's additions before publishing them.</p>
       <p>A plain-text version of this log, with the full list of guidance the owner supplied, lives in <code>SOURCES.md</code> in the project folder.</p>
     </article>
   </main>

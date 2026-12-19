@@ -15,14 +15,12 @@
 
   UD.setTitle(inv.name);
   var focus = inv.focus.map(function (f) { return UD.industryBySlug[f]; }).filter(Boolean);
-  var total = inv.rounds.reduce(function (n, x) { return n + x.round.base; }, 0);
-  var where = inv.city ? inv.city + (inv.country && inv.country !== inv.city ? ', ' + inv.country : '') : inv.country || '';
-  var meta = [inv.type, where ? 'Based in ' + where : '', inv.founded ? 'Investing since ' + inv.founded : ''].filter(Boolean).join(' · ');
+  var total = inv.rounds.reduce(function (n, x) { return n + x.round.amount; }, 0);
 
   var deals = inv.rounds.map(function (x) {
     var s = x.startup, r = x.round;
     return '<a class="row" href="' + UD.startupUrl(s) + '">' + UD.logo(s) +
-      '<div><div class="row-title">' + esc(s.name) + '</div><div class="row-sub">' + esc(UD.roundLabel(r)) + ' · ' + UD.date(r.date) + '</div></div>' +
+      '<div><div class="row-title">' + esc(s.name) + '</div><div class="row-sub">' + UD.money(r.amount) + ' ' + esc(r.stage) + ' · ' + UD.date(r.date) + '</div></div>' +
       '<div class="row-end"><span class="tag">' + (x.led ? 'Led' : 'Joined') + '</span></div></a>';
   }).join('');
 
@@ -31,15 +29,14 @@
       '<a class="back" href="investors.html">' + UD.icon('back', 'icon-sm') + 'All investors</a>' +
       '<div class="profile-id">' + UD.avatar(inv, 'avatar-lg') +
         '<h1>' + esc(inv.name) + '</h1>' +
-        '<p class="sub">' + esc(UD.investorBlurb(inv)) + '</p>' +
-        '<p class="profile-meta">' + esc(meta) + '</p>' +
+        '<p class="sub">' + esc(inv.blurb) + '</p>' +
+        '<p class="profile-meta">' + esc(inv.type) + ' · Based in ' + esc(inv.city) + ' · Investing since ' + inv.founded + '</p>' +
         (focus.length ? '<div class="actions">' + focus.map(function (f) {
           return '<a class="tag" href="index.html?industry=' + encodeURIComponent(f.slug) + '">' + esc(f.name) + '</a>';
         }).join('') + '</div>' : '') +
       '</div>' +
       '<div class="stat-row narrow">' +
-        [[inv.portfolio.length, inv.portfolio.length === 1 ? 'company in the gallery' : 'companies in the gallery'], [inv.rounds.length, inv.rounds.length === 1 ? 'round joined' : 'rounds joined'],
-          [inv.led, inv.led === 1 ? 'round led' : 'rounds led'], [(UD.live ? '≈ ' : '') + UD.money(total), inv.rounds.length === 1 ? 'raised in that round' : 'raised in those rounds']]
+        [[inv.portfolio.length, 'companies in the gallery'], [inv.rounds.length, 'rounds joined'], [inv.led, 'rounds led'], [UD.money(total), 'raised in those rounds']]
           .map(function (x) { return '<div class="stat"><b>' + x[0] + '</b><span>' + esc(x[1]) + '</span></div>'; }).join('') +
       '</div>' +
     '</article>' +

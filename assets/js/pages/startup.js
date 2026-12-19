@@ -15,54 +15,44 @@
 
   UD.setTitle(s.name);
   var ind = s.industryObj;
-  var placeholder = /\.example$/i.test(s.domain || '');
-  var site = s.website || (s.domain ? 'https://' + s.domain : '');
+  var placeholder = /\.example$/i.test(s.domain);
   var website = placeholder
     ? '<a class="btn" aria-disabled="true" role="link" title="Fictional company, so this is a placeholder address">' + UD.icon('globe', 'icon-sm') + esc(s.domain) + '</a>'
-    : site ? '<a class="btn" href="' + esc(site) + '" target="_blank" rel="noopener">' + UD.icon('external', 'icon-sm') + 'Visit ' + esc(s.domain || site.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]) + '</a>' : '';
+    : '<a class="btn" href="https://' + esc(s.domain) + '" target="_blank" rel="noopener">' + UD.icon('external', 'icon-sm') + 'Visit ' + esc(s.domain) + '</a>';
 
   var facts = [
-    ['Founded', s.founded || ''],
-    ['Team', s.team ? UD.plural(s.team, 'person', 'people') : ''],
-    ['Total raised', s.raisedLabel],
-    ['Latest round', s.latest ? s.stage + ', ' + UD.shortDate(s.lastDate) : s.launched ? 'None yet (launched ' + UD.shortDate(s.launched) + ')' : ''],
-    ['Based in', s.city + (s.country && s.country !== s.city ? ', ' + s.country : '')],
+    ['Founded', s.founded],
+    ['Team', UD.plural(s.team, 'person', 'people')],
+    ['Total raised', UD.money(s.raised)],
+    ['Latest round', s.stage + ', ' + UD.shortDate(s.lastDate)],
+    ['Based in', s.city + (s.country ? ', ' + s.country : '')],
     ['Industry', ind ? ind.name : '']
-  ].filter(function (f) { return f[1] !== ''; });
+  ];
 
   var timeline = s.rounds.slice().reverse().map(function (r) {
-    var rest = r.investors.filter(function (v) { return r.leads.indexOf(v) < 0; });
-    var who = r.leads.length ? 'Led by ' + UD.investorLinks(r.leads) + (rest.length ? ', with ' + UD.investorLinks(rest) : '')
-      : rest.length ? 'With ' + UD.investorLinks(rest) : 'Investors not named';
-    return '<li><div class="tl-head"><span class="tl-amount">' + esc(UD.roundLabel(r)) + '</span><span class="tl-date">' + UD.date(r.date) + '</span></div>' +
-      '<div class="tl-inv">' + who + '</div>' +
-      (r.sources.length ? '<div class="tl-inv tl-src">Reported by ' + UD.sourceLinks(r.sources) + '</div>' : '') + '</li>';
+    var rest = r.investors.slice(1);
+    return '<li><div class="tl-head"><span class="tl-amount">' + UD.money(r.amount) + ' ' + esc(r.stage) + '</span><span class="tl-date">' + UD.date(r.date) + '</span></div>' +
+      '<div class="tl-inv">Led by ' + UD.investorLinks([r.lead]) + (rest.length ? ', with ' + UD.investorLinks(rest) : '') + '</div></li>';
   }).join('');
-  if (!timeline) {
-    timeline = '<li><div class="tl-head"><span class="tl-amount">No funding round reported yet</span>' +
-      (s.launched ? '<span class="tl-date">Launched ' + UD.date(s.launched) + '</span>' : '') + '</div>' +
-      (s.sources.length ? '<div class="tl-inv tl-src">Reported by ' + UD.sourceLinks(s.sources) + '</div>' : '') + '</li>';
-  }
 
-  var people = s.founders.length ? s.founders.map(function (f) {
+  var people = s.founders.map(function (f) {
     return '<div class="person">' + UD.avatar({ name: f.name, color: s.color }) + '<div><b>' + esc(f.name) + '</b><span>' + esc(f.role) + '</span></div></div>';
-  }).join('') : '<p class="secondary">The reports we found don’t name the founders.</p>';
+  }).join('');
 
   var WP = { 'On-site': 'Onsite', Hybrid: 'Hybrid', Remote: 'Remote' };
   var jobs = s.jobs.length ? '<div class="rows">' + s.jobs.map(function (j) {
     return '<div class="row"><div><div class="row-title">' + esc(j.title) + '</div><div class="row-sub">' + esc(j.dept) + ' · ' + esc(j.location) + '</div></div>' +
       '<div class="row-end"><span class="tag">' + esc(WP[j.workplace] || j.workplace) + '</span></div></div>';
   }).join('') + '</div><p class="muted" style="margin-top:16px;font-size:14px">Demo listings: there is nowhere to apply for these fictional roles.</p>'
-    : '<p class="secondary">' + (UD.live ? 'Open roles aren’t tracked yet.' : 'No open roles listed right now.') + '</p>';
+    : '<p class="secondary">No open roles listed right now.</p>';
 
-  var investors = s.investorSlugs.length ? '<div class="rows">' + s.investorSlugs.map(function (v) {
+  var investors = '<div class="rows">' + s.investorSlugs.map(function (v) {
     var inv = UD.investorBySlug[v];
     if (!inv) return '';
-    var led = s.rounds.filter(function (r) { return r.leads.indexOf(v) > -1; }).map(function (r) { return r.stage; });
-    var sub = [inv.type, inv.city || inv.country || ''].filter(Boolean).join(' · ');
+    var led = s.rounds.filter(function (r) { return r.lead === v; }).map(function (r) { return r.stage; });
     return '<a class="row" href="' + UD.investorUrl(inv) + '">' + UD.avatar(inv) + '<div><div class="row-title">' + esc(inv.name) + '</div>' +
-      '<div class="row-sub">' + esc(sub) + (led.length ? ' · led the ' + esc(UD.list(led)) + ' round' + (led.length > 1 ? 's' : '') : '') + '</div></div></a>';
-  }).join('') + '</div>' : '<p class="secondary">No investors named yet.</p>';
+      '<div class="row-sub">' + esc(inv.type) + ' · ' + esc(inv.city) + (led.length ? ' · led the ' + UD.list(led) + ' round' + (led.length > 1 ? 's' : '') : '') + '</div></div></a>';
+  }).join('') + '</div>';
 
   var similar = UD.startups.filter(function (x) { return x !== s && x.industry === s.industry; }).sort(UD.byRecent);
   if (similar.length < 3) {
@@ -85,8 +75,7 @@
     '</article>' +
     '<div class="panel-grid narrow" style="margin-top:64px;text-align:left">' +
       '<section class="panel span-2" aria-labelledby="h-about"><h2 id="h-about">About ' + esc(s.name) + '</h2>' +
-        '<p class="secondary" style="font-size:17px">' + esc(s.about || s.tagline + '.') + '</p>' +
-        (UD.live ? '<p class="muted" style="margin-top:12px;font-size:14px">Written with AI from the news reports credited under Funding history.</p>' : '') +
+        '<p class="secondary" style="font-size:17px">' + esc(s.about) + '</p>' +
         (s.tags && s.tags.length ? '<div class="li-tags" style="justify-content:flex-start;margin-top:18px">' + s.tags.map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
       '</section>' +
       '<section class="panel" aria-labelledby="h-facts"><h2 id="h-facts">At a glance</h2><dl class="facts">' +

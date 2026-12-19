@@ -5,10 +5,8 @@
   var $ = function (id) { return document.getElementById(id); };
   var params = UD.qs();
 
-  $('hero-sub').textContent = UD.live
-    ? 'A calm gallery of ' + UD.totals.startups + ' European startups and the rounds that got them here, updated every day from startup news.'
-    : 'A calm, hand-picked gallery of ' + UD.totals.startups +
-      ' promising young companies, the rounds that got them here and the roles they are hiring for.';
+  $('hero-sub').textContent = 'A calm, hand-picked gallery of ' + UD.totals.startups +
+    ' promising young companies, the rounds that got them here and the roles they are hiring for.';
 
   // Ticker: the 45 most recent rounds, 15 per row.
   $('ticker').outerHTML = UD.ticker(UD.allRounds.slice(0, 45));

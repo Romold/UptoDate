@@ -83,15 +83,13 @@
       about: f.about.value.trim() || f.tagline.value.trim() + '.',
       tags: [],
       founders: founders,
-      rounds: [[f.stage.value, Math.round(parseFloat(f.amount.value) * 100) / 100, date, investorSlugs.length ? investorSlugs : ['unknown-investor']]
-        .concat(UD.live ? [{ currency: 'USD', sources: [] }] : [])], // tracked data keeps a currency per round; the form asks for US$
+      rounds: [[f.stage.value, Math.round(parseFloat(f.amount.value) * 100) / 100, date, investorSlugs.length ? investorSlugs : ['unknown-investor']]],
       jobs: []
     };
   }
 
   function toSnippet(e) {
     var J = JSON.stringify;
-    if (UD.live) return J(e, null, 2) + ',';
     return '{\n' +
       '  slug: ' + J(e.slug) + ', name: ' + J(e.name) + ', industry: ' + J(e.industry) + ', city: ' + J(e.city) +
       ', founded: ' + e.founded + ', team: ' + e.team + ', color: ' + J(e.color) + ', domain: ' + J(e.domain) + ',\n' +
@@ -108,8 +106,8 @@
     var out = [];
     if (UD.startupBySlug[e.slug]) out.push('A startup with the slug “' + e.slug + '” already exists — change the slug before adding it.');
     var unknownInv = e.rounds[0][3].filter(function (v) { return !UD.investorBySlug[v]; });
-    if (unknownInv.length) out.push((UD.live ? 'Add these investors to the add.investors list in data/overrides.json first: ' : 'Add these investors to the investors list first: ') + unknownInv.join(', ') + '.');
-    if (!UD.live && !Object.prototype.hasOwnProperty.call(window.UPTODATE_DATA.cities, e.city)) out.push('Add “' + e.city + '” to the cities map with its country.');
+    if (unknownInv.length) out.push('Add these investors to the investors list first: ' + unknownInv.join(', ') + '.');
+    if (!Object.prototype.hasOwnProperty.call(window.UPTODATE_DATA.cities, e.city)) out.push('Add “' + e.city + '” to the cities map with its country.');
     return out;
   }
 
@@ -129,9 +127,7 @@
     var r = $('result');
     r.hidden = false;
     r.innerHTML = '<h2 style="display:flex;gap:10px;align-items:center">' + UD.icon('check', 'icon') + ' Thanks, ' + esc(entry.name) + ' is in the queue</h2>' +
-      '<p class="secondary" style="margin-bottom:16px">' + (UD.live
-        ? 'To publish it, add this entry to the <code>add.startups</code> list in <code>data/overrides.json</code> (the daily update rebuilds <code>assets/js/data.js</code> from it), then run <code>node pipeline/run.mjs --regenerate</code> and <code>npm run check</code>.'
-        : 'To publish it, paste this entry into the <code>startups</code> array in <code>assets/js/data.js</code>, then run <code>npm run check</code>.') + '</p>' +
+      '<p class="secondary" style="margin-bottom:16px">To publish it, paste this entry into the <code>startups</code> array in <code>assets/js/data.js</code>, then run <code>npm run check</code>.</p>' +
       (n.length ? '<ul class="secondary" style="margin:0 0 16px;padding-left:20px;font-size:15px">' + n.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
       '<pre class="code">' + esc(snippet) + '</pre>' +
       '<div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap"><button class="btn" type="button" data-copy="' + esc(snippet) + '" data-copied="Entry copied">' + UD.icon('copy', 'icon-sm') + 'Copy entry</button>' +

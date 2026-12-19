@@ -36,44 +36,11 @@
     };
   };
   function r1(n) { return Math.round(n * 10) / 10; }
-  /*
-   * Money. Amounts are in millions. Each round keeps the currency it was
-   * announced in; totals use the data file's `currency` (euros for tracked
-   * data, US dollars for the demo set), converted with its `fx` rates.
-   */
-  UD.live = !!RAW.live;
-  UD.currency = RAW.currency || 'USD';
-  var FX = RAW.fx || {};
-  var SYMBOL = { EUR: '€', USD: '$', GBP: '£' };
-  UD.money = function (m, cur) {
-    cur = cur || UD.currency;
-    var pre = SYMBOL[cur] || cur + ' ';
-    if (m >= 1000) return pre + r1(m / 1000) + 'B';
-    if (m >= 1) return pre + r1(m) + 'M';
-    return pre + Math.round(m * 1000) + 'K';
-  };
-  /** Millions in the totals currency, or 0 when unknown. */
-  UD.toBase = function (m, cur) {
-    if (m == null) return 0;
-    if (!cur || cur === UD.currency) return m;
-    return FX[cur] ? m * FX[cur] : 0;
-  };
-  /** "€10M Series A", or "Undisclosed Seed". */
-  UD.roundLabel = function (r) {
-    return r.amount == null ? 'Undisclosed ' + r.stage : UD.money(r.amount, r.currency) + ' ' + r.stage;
-  };
-  /** For sentences: "a <b>€10M Series A</b> round", "an <b>undisclosed Seed</b> round", "a <b>€25M</b> round". */
-  UD.roundPhrase = function (r) {
-    var stage = r.stage === 'Funding round' || r.stage === 'Grant' ? '' : r.stage === 'Debt' || r.stage === 'Growth' ? r.stage.toLowerCase() : r.stage;
-    var noun = r.stage === 'Grant' ? 'grant' : 'round';
-    var bold = r.amount == null ? 'undisclosed' + (stage ? ' ' + stage : '') : UD.money(r.amount, r.currency) + (stage ? ' ' + stage : '');
-    return (r.amount == null ? 'an' : 'a') + ' <b>' + UD.esc(bold) + '</b> ' + noun;
-  };
-  /** Links to the articles that reported something: "EU-Startups and Tech.eu". */
-  UD.sourceLinks = function (sources) {
-    return UD.list((sources || []).map(function (x) {
-      return '<a href="' + UD.esc(x.url) + '" target="_blank" rel="noopener">' + UD.esc(x.name) + '</a>';
-    }));
+  /** amount is in millions of USD */
+  UD.money = function (m) {
+    if (m >= 1000) return '$' + r1(m / 1000) + 'B';
+    if (m >= 1) return '$' + r1(m) + 'M';
+    return '$' + Math.round(m * 1000) + 'K';
   };
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -119,26 +86,15 @@
   UD.industries = RAW.industries.map(function (i) { return Object.assign({ short: i.name }, i, { startups: [] }); });
   UD.industryBySlug = {};
   UD.industries.forEach(function (i) { UD.industryBySlug[i.slug] = i; });
-  UD.investors = RAW.investors.map(function (i) { return Object.assign({ focus: [], city: '', blurb: '' }, i, { portfolio: [], rounds: [], led: 0 }); });
+  UD.investors = RAW.investors.map(function (i) { return Object.assign({}, i, { portfolio: [], rounds: [], led: 0 }); });
   UD.investorBySlug = {};
   UD.investors.forEach(function (i) { UD.investorBySlug[i.slug] = i; });
 
-  function sources(list) { return (list || []).map(function (x) { return { name: x[0], url: x[1] }; }); }
   UD.startups = RAW.startups.map(function (s, idx) {
-    var rounds = (s.rounds || []).map(function (r) {
-      // Optional 5th element (tracked data): { currency, sources, lead: false, leads: n }
-      var meta = r[4] || {};
-      var investors = (r[3] || []).slice();
-      var leads = meta.lead === false ? [] : investors.slice(0, meta.leads || 1);
-      var amount = typeof r[1] === 'number' ? r[1] : null;
-      var currency = meta.currency || UD.currency;
-      return { stage: r[0], amount: amount, currency: currency, base: UD.toBase(amount, currency), date: r[2],
-        investors: investors, leads: leads, lead: leads[0] || null, sources: sources(meta.sources) };
+    var rounds = s.rounds.map(function (r) {
+      return { stage: r[0], amount: r[1], date: r[2], investors: r[3].slice(), lead: r[3][0] };
     }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
-    var latest = rounds[rounds.length - 1] || null;
-    var disclosed = rounds.filter(function (r) { return r.amount != null; });
-    var curs = disclosed.map(function (r) { return r.currency; }).filter(function (c, i, a) { return a.indexOf(c) === i; });
-    var raised = rounds.reduce(function (n, r) { return n + r.base; }, 0);
+    var latest = rounds[rounds.length - 1];
     var invs = [];
     rounds.slice().reverse().forEach(function (r) { r.investors.forEach(function (v) { if (invs.indexOf(v) < 0) invs.push(v); }); });
     var jobs = (s.jobs || []).map(function (j) { return { title: j[0], dept: j[1], location: j[2], workplace: j[3] }; });
@@ -150,13 +106,9 @@
       idx: idx,
       rounds: rounds,
       latest: latest,
-      stage: latest ? latest.stage : '',
-      raised: raised,
-      // One currency: say it in that currency. Several: the converted total.
-      raisedLabel: !disclosed.length ? (rounds.length ? 'Undisclosed' : '') : curs.length === 1
-        ? UD.money(disclosed.reduce(function (n, r) { return n + r.amount; }, 0), curs[0]) : '≈ ' + UD.money(raised),
-      lastDate: latest ? latest.date : (s.launched || s.added || RAW.updated),
-      sources: sources(s.sources),
+      stage: latest.stage,
+      raised: rounds.reduce(function (n, r) { return n + r.amount; }, 0),
+      lastDate: latest.date,
       investorSlugs: invs,
       citySlug: UD.slugify(s.city),
       country: RAW.cities[s.city] || '',
@@ -166,7 +118,7 @@
       founders: (s.founders || []).map(function (f) { return { name: f[0], role: f[1] }; }),
       jobs: jobs
     });
-    out.haystack = [s.name, s.tagline, s.about, s.city, out.country, ind ? ind.name : '', (s.tags || []).join(' '), out.stage,
+    out.haystack = [s.name, s.tagline, s.about, s.city, out.country, ind ? ind.name : '', (s.tags || []).join(' '), latest.stage,
       out.founders.map(function (f) { return f.name; }).join(' '),
       invs.map(function (v) { return UD.investorBySlug[v] ? UD.investorBySlug[v].name : ''; }).join(' ')].join(' ').toLowerCase();
     return out;
@@ -176,12 +128,11 @@
     UD.startupBySlug[s.slug] = s;
     if (s.industryObj) s.industryObj.startups.push(s);
     s.rounds.forEach(function (r) {
-      r.investors.forEach(function (v) {
+      r.investors.forEach(function (v, i) {
         var inv = UD.investorBySlug[v];
         if (!inv) return;
-        var led = r.leads.indexOf(v) > -1;
-        inv.rounds.push({ startup: s, round: r, led: led });
-        if (led) inv.led++;
+        inv.rounds.push({ startup: s, round: r, led: i === 0 });
+        if (i === 0) inv.led++;
         if (inv.portfolio.indexOf(s) < 0) inv.portfolio.push(s);
       });
     });
@@ -204,7 +155,7 @@
 
   UD.allRounds = [];
   UD.startups.forEach(function (s) { s.rounds.forEach(function (r) { UD.allRounds.push({ startup: s, round: r }); }); });
-  UD.allRounds.sort(function (a, b) { return a.round.date < b.round.date ? 1 : a.round.date > b.round.date ? -1 : b.round.base - a.round.base; });
+  UD.allRounds.sort(function (a, b) { return a.round.date < b.round.date ? 1 : a.round.date > b.round.date ? -1 : b.round.amount - a.round.amount; });
 
   UD.allJobs = [];
   UD.startups.forEach(function (s) { s.jobs.forEach(function (j) { UD.allJobs.push(Object.assign({ startup: s }, j)); }); });
@@ -214,11 +165,10 @@
     investors: UD.investors.length,
     jobs: UD.allJobs.length,
     rounds: UD.allRounds.length,
-    raised: UD.allRounds.reduce(function (n, x) { return n + x.round.base; }, 0)
+    raised: UD.allRounds.reduce(function (n, x) { return n + x.round.amount; }, 0)
   };
 
-  function latestBase(s) { return s.latest ? s.latest.base : 0; }
-  UD.byRecent = function (a, b) { return a.lastDate < b.lastDate ? 1 : a.lastDate > b.lastDate ? -1 : latestBase(b) - latestBase(a); };
+  UD.byRecent = function (a, b) { return a.lastDate < b.lastDate ? 1 : a.lastDate > b.lastDate ? -1 : b.latest.amount - a.latest.amount; };
 
   /* ------------------------------------------------------------------
    * Icons — simple rounded stroke icons drawn for this project
@@ -453,7 +403,7 @@
   UD.startupUrl = function (s) { return 'startup.html?s=' + encodeURIComponent(s.slug); };
   UD.investorUrl = function (inv) { return 'investor.html?i=' + encodeURIComponent(inv.slug); };
   UD.metaLine = function (s) {
-    return [s.industryObj ? s.industryObj.short : '', s.stage || (s.launched ? 'New launch' : ''), s.workplaceLabel, 'Based in ' + s.city].filter(Boolean).join(' · ');
+    return [s.industryObj ? s.industryObj.short : '', s.stage, s.workplaceLabel, 'Based in ' + s.city].filter(Boolean).join(' · ');
   };
   UD.featuredBadge = function (s) { return s.featured ? '<span class="badge"><span aria-hidden="true">★</span> Featured</span>' : ''; };
 
@@ -473,16 +423,6 @@
     }));
   };
 
-  /** The investor's own blurb, or a factual line about who they backed in the gallery. */
-  UD.investorBlurb = function (inv) {
-    if (inv.blurb) return inv.blurb;
-    var names = inv.portfolio.map(function (s) { return s.name; });
-    if (!names.length) return '';
-    var shown = names.slice(0, 3);
-    if (names.length > 3) shown.push(UD.plural(names.length - 3, 'more company', 'more companies'));
-    return 'Backed ' + UD.list(shown) + ' in the gallery.';
-  };
-
   UD.empty = function (title, text, action) {
     return '<div class="empty"><h3>' + UD.esc(title) + '</h3><p>' + UD.esc(text) + '</p>' + (action || '') + '</div>';
   };
@@ -494,7 +434,7 @@
     function pill(x, hidden) {
       var s = x.startup, r = x.round;
       return '<a class="fpill" href="' + UD.startupUrl(s) + '"' + (hidden ? ' tabindex="-1"' : '') + '>' + UD.logo(s) +
-        '<span>' + UD.esc(s.name) + ' <span class="dot">·</span> ' + UD.esc(UD.roundLabel(r)) + ' <span class="dot">·</span> ' + UD.shortDate(r.date) + '</span></a>';
+        '<span>' + UD.esc(s.name) + ' <span class="dot">·</span> ' + UD.money(r.amount) + ' ' + UD.esc(r.stage) + ' <span class="dot">·</span> ' + UD.shortDate(r.date) + '</span></a>';
     }
     var html = '<section class="ticker" aria-label="Recent funding rounds">';
     for (var i = 0; i < rows; i++) {
@@ -726,15 +666,11 @@
   function footerHTML() {
     return '<footer class="site-footer">' +
       '<a class="footer-brand" href="index.html">' + LOGO + 'UptoDate</a>' +
-      '<p class="footer-tag">' + (UD.live
-        ? 'A calm gallery of young European companies that have just raised and the people backing them, updated every day from startup news.'
-        : 'A calm, hand-picked gallery of young companies that have just raised, the people backing them and the roles they are hiring for.') + '</p>' +
+      '<p class="footer-tag">A calm, hand-picked gallery of young companies that have just raised, the people backing them and the roles they are hiring for.</p>' +
       '<nav class="footer-links" aria-label="Footer">' +
       '<a href="index.html">Explore</a><a href="jobs.html">Jobs</a><a href="news.html">News</a><a href="investors.html">Investors</a>' +
       '<a href="submit.html">Submit a startup</a><a href="about.html">About &amp; credits</a></nav>' +
-      '<p class="footer-note">' + (UD.live
-        ? 'Facts come from the news reports credited on each startup page; descriptions are written with AI. '
-        : 'Every company, person and figure on this site is fictional demo data. ') + 'Concept inspired by ' +
+      '<p class="footer-note">Every company, person and figure on this site is fictional demo data. Concept inspired by ' +
       '<a href="https://startups.gallery/" target="_blank" rel="noopener">startups.gallery</a>; not affiliated. © ' + new Date().getFullYear() + ' UptoDate.</p>' +
       '</footer>';
   }
