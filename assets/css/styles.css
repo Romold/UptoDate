@@ -321,6 +321,7 @@ a.tag:hover { color: var(--text); background: var(--border); }
 .card-link:focus-visible::after { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .card-desc { margin-top: 4px; font-size: 16px; font-weight: 500; color: var(--text-secondary); line-height: 1.45; text-wrap: balance; }
 .card-meta { margin-top: 6px; font-size: 14px; font-weight: 500; color: var(--text-muted); }
+.card-source { margin-top: 2px; font-size: 13px; font-weight: 500; color: var(--text-muted); }
 
 /* ---------- floating filter button + sheet ---------- */
 .fab {
@@ -568,6 +569,10 @@ a.list-item:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover)
 .footer-links a:hover { color: var(--text); background: var(--surface-sunk); }
 .footer-note { margin: 28px auto 0; max-width: 640px; font-size: 14px; color: var(--text-muted); }
 .footer-note a { text-decoration: underline; text-underline-offset: 2px; }
+/* On Explore, once the EU-Startups cards are showing, the footer says where they come from. */
+.note-cards { display: none; }
+body[data-page="explore"][data-cards] .note-cards { display: inline; }
+body[data-page="explore"][data-cards] .note-demo { display: none; }
 
 /* ---------- toast ---------- */
 .toast {

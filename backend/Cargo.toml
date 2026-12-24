@@ -1,0 +1,18 @@
+[package]
+name = "uptodate-backend"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Reads EU-Startups' funding news and writes data/eu-startups.txt for the UptoDate Explore page."
+publish = false
+
+[dependencies]
+regex = "1.13.2"
+roxmltree = "0.21.3"
+scraper = "0.29.0"
+# native-certs: trust the computer's own certificate store (and SSL_CERT_FILE where it is set).
+ureq = { version = "2.12.1", features = ["native-certs"] }
+url = "2.5.9"
+
+[profile.release]
+strip = true

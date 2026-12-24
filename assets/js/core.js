@@ -416,6 +416,90 @@
       '<p class="card-meta">' + esc(UD.metaLine(s)) + '</p></article>';
   };
 
+  /* ------------------------------------------------------------------
+   * EU-Startups cards: data/eu-startups.txt, written by the Rust backend
+   * in backend/ (see README). One "field: value" block per card.
+   * ------------------------------------------------------------------ */
+  var CARD_FIELDS = ['name', 'description', 'industry', 'stage', 'amount', 'currency', 'city', 'country', 'date', 'image', 'image_source', 'website', 'link', 'source'];
+  var BRAND = ['#6d4aff', '#0f9d76', '#ff7a1a', '#2563eb', '#db2777', '#0e7490', '#15803d', '#c2410c', '#7c3aed', '#0284c7', '#b45309', '#be123c'];
+  /** Parse the cards file: { updated: 'ISO time' or '', cards: [...] }. Cards without a name or link are skipped. */
+  UD.parseCards = function (text) {
+    var cards = [], updated = '', cur = null;
+    function flush() {
+      if (cur && cur.name && /^https?:\/\//.test(cur.link || '')) cards.push(cur);
+      cur = null;
+    }
+    String(text || '').split(/\r?\n/).forEach(function (line) {
+      if (!line.trim()) { flush(); return; }
+      if (/^\s*#/.test(line)) return;
+      var i = line.indexOf(':');
+      if (i < 1) return;
+      var k = line.slice(0, i).trim().toLowerCase(), v = line.slice(i + 1).trim();
+      if (k === 'updated' && !cur) { updated = v; return; }
+      if (CARD_FIELDS.indexOf(k) < 0) return;
+      cur = cur || {};
+      cur[k] = v;
+    });
+    flush();
+    return {
+      updated: updated,
+      cards: cards.map(function (c, i) {
+        var n = parseFloat(String(c.amount || '').replace(',', '.'));
+        var slug = UD.slugify(c.name) || 'startup-' + i;
+        var ind = UD.industryBySlug[c.industry] || null;
+        var place = c.city && c.country ? c.city + ', ' + c.country : (c.city || c.country || '');
+        return Object.assign({}, c, {
+          slug: slug,
+          idx: i,
+          amount: isFinite(n) && n > 0 ? n : null,
+          currency: (c.currency || '').toUpperCase(),
+          stage: c.stage || 'Funding round',
+          date: /^\d{4}-\d{2}-\d{2}$/.test(c.date || '') ? c.date : '',
+          image: /^https?:\/\//.test(c.image || '') ? c.image : '',
+          website: /^https?:\/\//.test(c.website || '') ? c.website : '',
+          industryObj: ind,
+          place: place,
+          countrySlug: UD.slugify(c.country || ''),
+          color: BRAND[UD.hash(slug) % BRAND.length],
+          haystack: [c.name, c.description, c.city, c.country, ind ? ind.name : '', c.stage].join(' ').toLowerCase()
+        });
+      })
+    };
+  };
+
+  var CURRENCY_SIGN = { EUR: '€', GBP: '£', USD: '$' };
+  /** Amount in millions of `currency`: "€4.5M", "£30M", "€978K", "€1.2B", "CHF 12M". */
+  UD.moneyIn = function (m, currency) {
+    var sign = CURRENCY_SIGN[currency];
+    var n = m >= 1000 ? r1(m / 1000) + 'B' : m >= 1 ? r1(m) + 'M' : Math.round(m * 1000) + 'K';
+    return sign ? sign + n : (currency ? currency + ' ' : '') + n;
+  };
+
+  UD.newsMeta = function (c) {
+    return [c.industryObj ? c.industryObj.short : '', c.stage, c.amount != null ? UD.moneyIn(c.amount, c.currency) : '', c.place ? 'Based in ' + c.place : '']
+      .filter(Boolean).join(' · ');
+  };
+
+  /** An Explore card for one EU-Startups story. The card opens the article in a new tab. */
+  UD.newsCard = function (c) {
+    var esc = UD.esc;
+    var credit = 'via ' + (c.source || 'EU-Startups') + (c.date ? ' · ' + UD.shortDate(c.date) : '');
+    return '<article class="card">' +
+      '<div class="card-img"><img src="' + esc(c.image || UD.cover(c)) + '" alt="" loading="lazy" decoding="async" width="760" height="400" data-cover-for="' + esc(c.slug) + '"></div>' +
+      '<div class="card-title"><h3 class="card-name"><a class="card-link" href="' + esc(c.link) + '" target="_blank" rel="noopener">' + esc(c.name) +
+      '<span class="sr-only"> (opens the EU-Startups article in a new tab)</span></a></h3></div>' +
+      '<p class="card-desc">' + esc(c.description) + '</p>' +
+      '<p class="card-meta">' + esc(UD.newsMeta(c)) + '</p>' +
+      '<p class="card-source">' + esc(credit) + '</p></article>';
+  };
+
+  /** A ticker pill for one EU-Startups story (for UD.ticker's `pill` argument). */
+  UD.newsPill = function (c, hidden) {
+    var label = c.amount != null ? UD.moneyIn(c.amount, c.currency) + (c.stage !== 'Funding round' ? ' ' + c.stage : '') : c.stage;
+    return '<a class="fpill" href="' + UD.esc(c.link) + '" target="_blank" rel="noopener"' + (hidden ? ' tabindex="-1"' : '') + '>' + UD.logo(c) +
+      '<span>' + UD.esc(c.name) + ' <span class="dot">·</span> ' + UD.esc(label) + (c.date ? ' <span class="dot">·</span> ' + UD.shortDate(c.date) : '') + '</span></a>';
+  };
+
   UD.investorLinks = function (slugs) {
     return UD.list(slugs.map(function (v) {
       var inv = UD.investorBySlug[v];
@@ -427,11 +511,12 @@
     return '<div class="empty"><h3>' + UD.esc(title) + '</h3><p>' + UD.esc(text) + '</p>' + (action || '') + '</div>';
   };
 
-  /** Three rows of funding pills that loop forever (rows 1 and 3 left, row 2 right). */
-  UD.ticker = function (items) {
+  /** Three rows of funding pills that loop forever (rows 1 and 3 left, row 2 right). `customPill(item, hidden)` is optional. */
+  UD.ticker = function (items, customPill) {
     var rows = 3;
     var per = Math.ceil(items.length / rows);
     function pill(x, hidden) {
+      if (customPill) return customPill(x, hidden);
       var s = x.startup, r = x.round;
       return '<a class="fpill" href="' + UD.startupUrl(s) + '"' + (hidden ? ' tabindex="-1"' : '') + '>' + UD.logo(s) +
         '<span>' + UD.esc(s.name) + ' <span class="dot">·</span> ' + UD.money(r.amount) + ' ' + UD.esc(r.stage) + ' <span class="dot">·</span> ' + UD.shortDate(r.date) + '</span></a>';
@@ -670,7 +755,8 @@
       '<nav class="footer-links" aria-label="Footer">' +
       '<a href="index.html">Explore</a><a href="jobs.html">Jobs</a><a href="news.html">News</a><a href="investors.html">Investors</a>' +
       '<a href="submit.html">Submit a startup</a><a href="about.html">About &amp; credits</a></nav>' +
-      '<p class="footer-note">Every company, person and figure on this site is fictional demo data. Concept inspired by ' +
+      '<p class="footer-note"><span class="note-demo">Every company, person and figure on this site is fictional demo data.</span>' +
+      '<span class="note-cards">Explore shows startups from EU-Startups’ funding news, credited and linked on each card; the other pages use fictional demo data.</span> Concept inspired by ' +
       '<a href="https://startups.gallery/" target="_blank" rel="noopener">startups.gallery</a>; not affiliated. © ' + new Date().getFullYear() + ' UptoDate.</p>' +
       '</footer>';
   }

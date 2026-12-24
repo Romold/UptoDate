@@ -6,10 +6,11 @@ A calm, hand-picked gallery of startups that have just raised money. Browse what
 
 - **Soft and friendly design.** Neutral surfaces, rounded shapes, very soft shadows and plenty of white space. The colour comes from painted cover images.
 - **Plain HTML, CSS and JavaScript.** No framework, no build step, no dependencies.
-- **Works offline.** The font is bundled and the site makes no network requests.
+- **Real European startups on Explore.** A small Rust backend reads [EU-Startups' funding news](https://www.eu-startups.com/category/fundin/) each time you run `npm start`, and the Explore page shows those startups as cards. See [The EU-Startups backend](#the-eu-startups-backend-rust).
+- **Works offline.** The font is bundled. Only the Explore page's EU-Startups cards reach out, for their pictures; offline they fall back to painted covers.
 - **Opens anywhere.** Double-click `index.html`, or run the built-in local server.
 
-> **Heads-up: the content is fictional.** Every startup, founder, investor, job and funding round in the demo data was invented for this project, so no real company is misrepresented. See [Replacing the demo data](#replacing-the-demo-data) to use real listings, and [SOURCES.md](SOURCES.md) for credits and the originality notes.
+> **Heads-up: most of the content is fictional.** Every startup, founder, investor, job and funding round in the demo data was invented for this project, so no real company is misrepresented. The exception is the Explore page when the site runs with `npm start`: its cards are real startups from EU-Startups' funding news, each credited and linked to its article. See [Replacing the demo data](#replacing-the-demo-data) to use real listings elsewhere, and [SOURCES.md](SOURCES.md) for credits and the originality notes.
 
 ---
 
@@ -25,11 +26,12 @@ A calm, hand-picked gallery of startups that have just raised money. Browse what
    - [Alternative: use Python instead of Node.js](#alternative-use-python-instead-of-nodejs)
 4. [Everyday commands](#everyday-commands)
 5. [Project structure](#project-structure)
-6. [Replacing the demo data](#replacing-the-demo-data)
-7. [Putting the site online](#putting-the-site-online)
-8. [Troubleshooting](#troubleshooting)
-9. [Making the demo features real](#making-the-demo-features-real)
-10. [Credits, originality and AI disclosure](#credits-originality-and-ai-disclosure)
+6. [The EU-Startups backend (Rust)](#the-eu-startups-backend-rust)
+7. [Replacing the demo data](#replacing-the-demo-data)
+8. [Putting the site online](#putting-the-site-online)
+9. [Troubleshooting](#troubleshooting)
+10. [Making the demo features real](#making-the-demo-features-real)
+11. [Credits, originality and AI disclosure](#credits-originality-and-ai-disclosure)
 
 ---
 
@@ -39,7 +41,7 @@ The header has three tabs, **Explore**, **Jobs** and **News**, plus a **Join for
 
 | Page | What it does |
 | --- | --- |
-| **Explore** (`index.html`) | The gallery. A headline, three slowly scrolling rows of recent funding rounds, then a grid of company cards, each with a painted cover image, name, one-line description and a meta line such as "AI · Seed · Onsite · Based in San Francisco". |
+| **Explore** (`index.html`) | The gallery. A headline, three slowly scrolling rows of recent funding rounds, then a grid of company cards, each with a cover image, name, one-line description and a meta line such as "AI · Seed · Onsite · Based in San Francisco". With `npm start` the cards are real startups from EU-Startups' funding news (picture, name, headline, round, amount and place), each linking to its article. |
 | **Startup profile** (`startup.html?s=…`) | Cover image, about, key facts, funding history, founders, investors (who led what), open roles and similar companies. |
 | **Jobs** (`jobs.html`) | Every open role across the gallery, newest funding first. |
 | **News** (`news.html`) | Every funding round, month by month, with the lead investor and who joined them. |
@@ -78,6 +80,8 @@ If you already have the folder on your computer:
   ```
 
   Then open <http://localhost:3000>. There is **no `npm install` step**: the project has zero dependencies.
+
+  If [Rust](#install-rust) is installed too, `npm start` also refreshes the Explore page from EU-Startups (see [The EU-Startups backend](#the-eu-startups-backend-rust)). Without Rust, the site uses the cards saved in `data/eu-startups.txt`.
 
 The rest of this guide assumes a brand-new computer with nothing installed.
 
@@ -283,9 +287,11 @@ Run these from inside the project folder.
 
 | Command | What it does |
 | --- | --- |
-| `npm start` | Serve the site at <http://localhost:3000> |
+| `npm start` | Serve the site at <http://localhost:3000>, and refresh the Explore cards from EU-Startups if Rust is installed |
 | `npm run open` | Same, and open your browser automatically |
-| `npm run check` | Validate `assets/js/data.js` and check every page for broken local links |
+| `npm start -- --no-fetch` | Serve the site without running the backend |
+| `npm run fetch-data` | Only refresh `data/eu-startups.txt` from EU-Startups (needs Rust) |
+| `npm run check` | Validate `assets/js/data.js` and `data/eu-startups.txt`, and check every page for broken local links |
 
 To use a different port on macOS or Linux:
 
@@ -332,17 +338,152 @@ UptoDate/
 │       ├── data.js       ← ALL CONTENT LIVES HERE (demo data)
 │       ├── core.js       Shared helpers, header/footer, cover art, ticker, cards, filter sheet
 │       └── pages/        One small script per page
+├── data/
+│   └── eu-startups.txt   The Explore page's cards, written by the backend (you can edit it by hand)
+├── backend/              The EU-Startups backend, in Rust (run by npm start)
+│   ├── Cargo.toml        Its name and the libraries it uses
+│   └── src/              main.rs runs the steps; feed, listing, extract, sheet, images, http, robots
 ├── scripts/check.js      Data and link validator (npm run check)
-├── server.js             Zero-dependency local web server (npm start)
+├── server.js             Zero-dependency local web server (npm start); also starts the backend
 ├── start-windows.bat     Double-click launcher for Windows
 ├── start-mac-linux.sh    Launcher for macOS / Linux
 ├── docs/                 Screenshots used in this README
-├── package.json          npm scripts (no dependencies)
+├── package.json          npm scripts (no npm dependencies)
 ├── README.md             This guide
 └── SOURCES.md            Credits, sources log and originality notes
 ```
 
 Why plain scripts instead of a framework? So the site keeps working when `index.html` is opened straight from disk. Browsers block JavaScript modules and `fetch()` on `file://` pages, so the data is a normal `<script>` and each page builds itself from it.
+
+---
+
+## The EU-Startups backend (Rust)
+
+`npm start` does two things at once:
+
+1. It serves the site, straight away.
+2. It runs a small program in `backend/`, written in Rust. The program reads EU-Startups' funding news at <https://www.eu-startups.com/category/fundin/> and writes the Explore page's cards to **`data/eu-startups.txt`**.
+
+The Explore page reads that file. While it's open, it checks the file every few seconds for five minutes, so it updates itself when the backend finishes. There is nothing to click and no real-time connection: the data changes only when you start the site, or run `npm run fetch-data`.
+
+You'll see the backend's progress in the same terminal, marked `[backend]`:
+
+```text
+  [backend] Reading EU-Startups funding news as UptoDateBot/1.0
+  [backend]   feed page 1: 10 articles
+  [backend]   listing page 1: 19 thumbnails
+  [backend] Wrote 17 cards to …/data/eu-startups.txt (3 new). 14 of 17 have a picture …
+  [backend] Done. An open Explore page updates itself within a few seconds.
+```
+
+### What it collects
+
+For each funding story it writes one card: the company's name, the article's headline, an industry (guessed from keywords), the round (Seed, Series A…), the amount and currency, the city and country, the date, a picture, the company's website and the link to the article. The fields are worked out with plain rules from EU-Startups' house style, with no AI:
+- the company appears in bold, linked to its website, in the first sentence;
+- posts are tagged "Spain-Startups" and so on;
+- the first sentence says "Barcelona-based";
+- the headline gives the amount. Valuations are ignored.
+
+Stories that aren't one startup's round, such as weekly round-ups, investors raising a fund or funding calls, are left out, and the run says which ones and why. The rules can misread an unusual story, so treat the cards as a starting point and check the article before relying on a figure.
+
+**Pictures** come from EU-Startups' listing page: the `data-img-url` thumbnail each story shows there. If EU-Startups doesn't serve the listing page to the backend (it sometimes shows a "Just a moment…" bot check), or a story isn't on it, the card uses the share image from the company's own website instead, and otherwise a painted cover. The pictures aren't downloaded: the cards show them from where they're published, and credit EU-Startups.
+
+**Being polite.**
+- The backend reads EU-Startups' public RSS feed for the articles, and the listing page only for its thumbnails.
+- It follows each site's robots.txt, says who it is (`UptoDateBot/1.0`), waits 5 seconds between requests to the same site, and reads two pages of each by default.
+- It never works around a bot check, a CAPTCHA or a paywall. If a site blocks it, that step is skipped and the run says so.
+- To add a contact address to the user agent, set `CRAWLER_CONTACT`. On macOS or Linux, for example:
+
+  ```bash
+  CRAWLER_CONTACT=you@example.com npm start
+  ```
+
+### The cards file
+
+`data/eu-startups.txt` is plain text: one block of `field: value` lines per card, with a blank line between cards. The comment at the top lists every field. You can fix or delete a card by hand. On the next run the backend keeps the cards that are already in the file as they are, adds new stories, and fills in missing pictures. It keeps the newest 100 cards.
+
+```text
+name: Earendil
+description: Lord of the Rings-inspired Earendil raises €23 million for open-source AI agents
+industry: ai
+stage: Seed
+amount: 23
+currency: EUR
+city: Vienna
+country: Austria
+date: 2026-12-22
+image: https://www.eu-startups.com/wp-content/uploads/2026/12/….png
+image_source: EU-Startups
+website: https://earendil.com/
+link: https://www.eu-startups.com/2026/12/lord-of-the-rings-inspired-earendil-raises-e23-million-for-open-source-ai-agents/
+source: EU-Startups
+```
+
+`image_source: not found` means the company's website had no share image, so that card isn't looked up again. Clear the field to try again. Run `npm run check` after editing to catch typos.
+
+### Install Rust
+
+The backend needs Rust once per computer. Without it, `npm start` still serves the site, with the cards already in `data/eu-startups.txt`.
+
+- **Windows:** download and run `rustup-init.exe` from <https://rustup.rs>, and accept the defaults. If it offers to install the Visual Studio C++ build tools, say yes: Rust needs them to build programs. Or, in PowerShell:
+
+  ```bash
+  winget install --id Rustlang.Rustup -e
+  ```
+
+- **macOS:** install Apple's command-line tools first (skip this if you already have them):
+
+  ```bash
+  xcode-select --install
+  ```
+
+  Then install Rust:
+
+  ```bash
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+  ```
+
+- **Ubuntu / Debian Linux:** install a C compiler first, then Rust:
+
+  ```bash
+  sudo apt install build-essential
+  ```
+
+  ```bash
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+  ```
+
+Close the terminal and open a new one, then check it worked:
+
+```bash
+cargo --version
+```
+
+The first `npm start` after installing builds the backend before it runs. That takes about a minute (longer on older computers), and the site is already up while it does. Later starts take a few seconds.
+
+### Run it on its own
+
+```bash
+npm run fetch-data
+```
+
+Options go after `--`. For example, to read three pages of the feed (30 stories):
+
+```bash
+npm run fetch-data -- --pages 3
+```
+
+`npm run fetch-data -- --help` lists them all. The backend's own tests run from the `backend` folder:
+
+```bash
+cd backend
+```
+
+```bash
+cargo test
+```
+
+**Opened from disk instead?** If you double-click `index.html`, the browser won't let the page read `data/eu-startups.txt` (`file://` pages can't load files), so Explore shows the demo gallery. Use `npm start` to see the EU-Startups cards.
 
 ---
 
@@ -446,6 +587,12 @@ In Windows PowerShell:
 $env:HOST="0.0.0.0"; npm start
 ```
 
+**The terminal says `[backend] Rust (cargo) is not installed`**
+The site still works, with the cards already saved in `data/eu-startups.txt`. To refresh them from EU-Startups, [install Rust](#install-rust), open a new terminal and run `npm start` again.
+
+**The Explore page shows the demo startups, not EU-Startups'**
+Explore reads `data/eu-startups.txt` only when the site runs with `npm start` (or another local server). Opened by double-clicking `index.html`, it shows the demo gallery. If `[backend]` lines in the terminal mention an error, the cards file was left as it was; run `npm run fetch-data` to try again.
+
 **My submissions disappeared**
 They're stored in your browser's local storage. Clearing browsing data, using a private window or switching browsers starts you fresh.
 
@@ -467,6 +614,7 @@ These parts are deliberately demo-only, because the site has no back end:
 - **Visual style:** follows a written style brief supplied by the project owner (colours, type sizes, spacing, radii and layout), implemented in this project's own code.
 - **Font:** [Nunito](https://github.com/googlefonts/nunito) by the Nunito Project Authors, self-hosted from the [Fontsource](https://fontsource.org/fonts/nunito) package `@fontsource-variable/nunito` 5.3.1, under the SIL Open Font License 1.1 (`assets/fonts/OFL.txt`).
 - **Logo:** a line mark supplied by the project owner (`assets/img/logo.svg`). The file's embedded Content Credentials (C2PA) record that Claude provided it and may have created or edited it.
+- **EU-Startups:** the Explore page's cards come from [EU-Startups' funding news](https://www.eu-startups.com/category/fundin/): its headlines, article links, dates and story pictures, credited ("via EU-Startups") and linked on every card. Where EU-Startups' picture isn't available, the card shows the share image from the company's own website. UptoDate is not affiliated with EU-Startups.
 - **Everything else** was made for this project: the name, copy, sample data, painted cover images, company icons and interface icons.
 - **AI assistance:** the code, copy, artwork generator and sample data were drafted with an AI coding assistant (Claude, by Anthropic) following the project owner's instructions, style brief and plagiarism-avoidance checklist. Review it yourself, and run the copy through a similarity checker, before publishing.
 

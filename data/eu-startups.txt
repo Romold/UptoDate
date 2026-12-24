@@ -1,0 +1,277 @@
+# UptoDate · Explore cards from EU-Startups' funding news
+# Written by the backend in backend/ (Rust) each time `npm start` or `npm run fetch-data` runs.
+# Source: https://www.eu-startups.com/category/fundin/ (read through its public RSS feed).
+#
+# One card per block of "field: value" lines; a blank line starts the next card.
+#   name          the company
+#   description   the article's headline (credited to EU-Startups and linked on the card)
+#   industry      ai, devtools, fintech, health, climate, security, hardware, consumer,
+#                 productivity or education; guessed from keywords, empty when unsure
+#   stage         Pre-seed, Seed, Series A…, Growth, Debt, Grant or Funding round (not stated)
+#   amount        in millions of the currency below; empty when not disclosed
+#   currency      EUR, GBP, USD, CHF, SEK…
+#   city, country where the company is based
+#   date          the article's date (YYYY-MM-DD)
+#   image         picture for the card; image_source says where it comes from
+#   website       the company's site, as linked in the article
+#   link          the EU-Startups article
+#
+# You can edit or delete cards by hand: the backend keeps the cards it already
+# has as they are, adds new ones and fills in missing pictures.
+
+updated: 2026-12-24T11:06:28Z
+
+name: BionIT Labs
+description: Bionic hand developer BionIT Labs raises €6.7 million to bring its technology to humanoid robots
+industry: health
+stage: Series A
+amount: 6.7
+currency: EUR
+city: Soleto
+country: Italy
+date: 2026-12-23
+image: https://www.eu-startups.com/wp-content/uploads/2026/12/Bionit-Labs-696x410.png
+image_source: EU-Startups
+website: https://bionitlabs.com/
+link: https://www.eu-startups.com/2026/12/bionic-hand-developer-bionit-labs-raises-e6-7-million-to-bring-its-technology-to-humanoid-robots/
+source: EU-Startups
+
+name: Einride
+description: Sweden’s Einride secures over €18.72 million in non-dilutive financing backed by a new customer contract
+industry: climate
+stage: Funding round
+amount: 18.72
+currency: EUR
+city: Stockholm
+country: Sweden
+date: 2026-12-23
+image: https://www.eu-startups.com/wp-content/uploads/2026/12/Einride-324x400.jpg
+image_source: EU-Startups
+website: https://www.einride.tech/
+link: https://www.eu-startups.com/2026/12/swedens-einride-secures-over-e18-72-million-in-non-dilutive-financing-backed-by-a-new-customer-contract/
+source: EU-Startups
+
+name: Qilimanjaro Quantum Tech
+description: Catalonia backs Qilimanjaro Quantum Tech with €4.5 million as Spain builds domestic quantum capabilities
+industry: hardware
+stage: Funding round
+amount: 4.5
+currency: EUR
+city: Barcelona
+country: Spain
+date: 2026-12-23
+image: 
+image_source: 
+website: https://qilimanjaro.tech/
+link: https://www.eu-startups.com/2026/12/catalonia-backs-qilimanjaro-quantum-tech-with-e4-5-million-as-spain-builds-domestic-quantum-capabilities/
+source: EU-Startups
+
+name: CytaCoat
+description: Stockholm’s CytaCoat raises €6.23 million to tackle device-related hospital infections with anti-biofilm coatings
+industry: health
+stage: Funding round
+amount: 6.23
+currency: EUR
+city: Stockholm
+country: Sweden
+date: 2026-12-22
+image: https://www.eu-startups.com/wp-content/uploads/2026/12/Untitled-Design-2026-12-22T092026.141-696x392.jpg
+image_source: EU-Startups
+website: https://www.cytacoat.com/
+link: https://www.eu-startups.com/2026/12/stockholms-cytacoat-raises-e6-23-million-to-tackle-device-related-hospital-infections-with-anti-biofilm-coatings/
+source: EU-Startups
+
+name: Earendil
+description: Lord of the Rings-inspired Earendil raises €23 million for open-source AI agents
+industry: ai
+stage: Seed
+amount: 23
+currency: EUR
+city: Vienna
+country: Austria
+date: 2026-12-22
+image: https://www.eu-startups.com/wp-content/uploads/2026/12/Earendil-324x400.png
+image_source: EU-Startups
+website: https://earendil.com/
+link: https://www.eu-startups.com/2026/12/lord-of-the-rings-inspired-earendil-raises-e23-million-for-open-source-ai-agents/
+source: EU-Startups
+
+name: OASYS NOW
+description: Delft-based OASYS NOW raises €3 million to help hospitals unlock patient data without sharing identities
+industry: health
+stage: Seed
+amount: 3
+currency: EUR
+city: Delft
+country: Netherlands
+date: 2026-12-22
+image: https://www.eu-startups.com/wp-content/uploads/2026/12/OASYS-NOW-696x392.jpg
+image_source: EU-Startups
+website: https://www.oasysnow.com/
+link: https://www.eu-startups.com/2026/12/delft-based-oasys-now-raises-e3-million-to-help-hospitals-unlock-patient-data-without-sharing-identities/
+source: EU-Startups
+
+name: Petrichor
+description: AI startup Petrichor raises €2.6 million in record-breaking Western Balkan pre-Seed round
+industry: ai
+stage: Pre-seed
+amount: 2.6
+currency: EUR
+city: Belgrade
+country: Serbia
+date: 2026-12-22
+image: https://www.eu-startups.com/wp-content/uploads/2026/12/Petrichor-324x400.png
+image_source: EU-Startups
+website: https://trypetrichor.com/
+link: https://www.eu-startups.com/2026/12/ai-startup-petrichor-raises-e2-6-million-in-reportedly-record-breaking-western-balkan-pre-seed-round/
+source: EU-Startups
+
+name: Quantum Systems
+description: Quantum Systems raises Series D capital with €10 billion valuation to become Germany’s fourth ‘decacorn’
+industry: hardware
+stage: Series D
+amount: 
+currency: 
+city: Munich
+country: Germany
+date: 2026-12-22
+image: https://www.eu-startups.com/wp-content/uploads/2026/12/Quantum-Systems-324x400.png
+image_source: EU-Startups
+website: https://quantum-systems.com/
+link: https://www.eu-startups.com/2026/12/quantum-systems-raises-additional-series-d-capital-with-e10-billion-valuation-to-become-germanys-fourth-decacorn/
+source: EU-Startups
+
+name: Desert Ant Labs
+description: Dutch AI startup Desert Ant Labs raises €21 million to turn your cellphone into a data centre
+industry: ai
+stage: Seed
+amount: 21
+currency: EUR
+city: Amsterdam
+country: Netherlands
+date: 2026-12-21
+image: https://www.eu-startups.com/wp-content/uploads/2026/12/Desert-Ant-Labs-696x410.png
+image_source: EU-Startups
+website: http://desertant.com/
+link: https://www.eu-startups.com/2026/12/dutch-ai-startup-desert-ant-labs-raises-e21-million-to-turn-your-cellphone-a-data-centre/
+source: EU-Startups
+
+name: TekSiC
+description: Sweden’s TekSiC raises €978.14k to build a European supply of semi-insulating SiC wafers
+industry: hardware
+stage: Funding round
+amount: 0.978
+currency: EUR
+city: Linköping
+country: Sweden
+date: 2026-12-21
+image: https://www.eu-startups.com/wp-content/uploads/2026/12/Joachim-Tollstoy-TekSiC-696x392.jpg
+image_source: EU-Startups
+website: https://www.teksic.com/
+link: https://www.eu-startups.com/2026/12/swedens-teksic-raises-e978-14k-to-build-a-european-supply-of-semi-insulating-sic-wafers/
+source: EU-Startups
+
+name: Candela
+description: Swedish marine technology company Candela secures €25 million to tackle urban congestion
+industry: climate
+stage: Funding round
+amount: 25
+currency: EUR
+city: 
+country: Sweden
+date: 2026-12-18
+image: https://www.eu-startups.com/wp-content/uploads/2026/12/Swedish-marine-technology-company-Candela-secures-E25-million-to-tackle-urban-congestion-324x400.png
+image_source: EU-Startups
+website: 
+link: https://www.eu-startups.com/2026/12/swedish-marine-technology-company-candela-secures-e25-million-to-tackle-urban-congestion/
+source: EU-Startups
+
+name: enmacc
+description: Munich-based enmacc secures €75 million to accelerate the digitalisation of Europe’s energy trading markets
+industry: climate
+stage: Series C
+amount: 75
+currency: EUR
+city: Munich
+country: Germany
+date: 2026-12-18
+image: https://www.eu-startups.com/wp-content/uploads/2026/12/enmacc-324x400.png
+image_source: EU-Startups
+website: https://enmacc.com/
+link: https://www.eu-startups.com/2026/12/munich-based-enmacc-secures-e75-million-to-accelerate-the-digitalisation-of-europes-energy-trading-markets/
+source: EU-Startups
+
+name: Sablefell
+description: Breaking Europe’s dependence on US cybertech: Sablefell secures €6.5 million for sovereign AI defences
+industry: security
+stage: Pre-seed
+amount: 6.5
+currency: EUR
+city: London
+country: United Kingdom
+date: 2026-12-18
+image: https://www.eu-startups.com/wp-content/uploads/2026/12/Sablefell-324x400.png
+image_source: EU-Startups
+website: https://sablefell.com/
+link: https://www.eu-startups.com/2026/12/breaking-europes-dependence-on-us-cyber-technology-sablefell-secures-e6-5-million-for-sovereign-ai-defences/
+source: EU-Startups
+
+name: simpleclub
+description: With over 1,000 corporate customers, simpleclub secures €10 million to accelerate US expansion
+industry: ai
+stage: Growth
+amount: 10
+currency: EUR
+city: 
+country: Germany
+date: 2026-12-18
+image: https://www.eu-startups.com/wp-content/uploads/2026/12/simpleclub-324x400.png
+image_source: EU-Startups
+website: https://simpleclub.com/en-us
+link: https://www.eu-startups.com/2026/12/with-over-1000-corporate-customers-simpleclub-secures-e10-million-to-accelerate-us-expansion/
+source: EU-Startups
+
+name: ORCA Computing
+description: London-based ORCA Computing raises €38.22 million to bring quantum accelerators to more data centres
+industry: hardware
+stage: Series B
+amount: 38.22
+currency: EUR
+city: London
+country: United Kingdom
+date: 2026-12-17
+image: 
+image_source: 
+website: https://orcacomputing.com/
+link: https://www.eu-startups.com/2026/12/london-based-orca-computing-raises-e38-22-million-to-bring-quantum-accelerators-to-more-data-centres/
+source: EU-Startups
+
+name: Sencure
+description: Dutch chipmaker Sencure secures €8.5 million at first Series B close to bring biosensing chips to market
+industry: hardware
+stage: Series B
+amount: 8.5
+currency: EUR
+city: Enschede
+country: Netherlands
+date: 2026-12-17
+image: 
+image_source: 
+website: https://www.sencure.com/
+link: https://www.eu-startups.com/2026/12/dutch-chipmaker-sencure-secures-e8-5-million-at-first-series-b-close-to-bring-biosensing-chips-to-market/
+source: EU-Startups
+
+name: SOLAR MATERIALS
+description: Recovering 99% of solar panel materials, Germany’s SOLAR MATERIALS closes €25 million Series B
+industry: climate
+stage: Series B
+amount: 25
+currency: EUR
+city: 
+country: Germany
+date: 2026-12-17
+image: https://www.eu-startups.com/wp-content/uploads/2026/12/Solar-Materials-696x410.png
+image_source: EU-Startups
+website: https://solar-materials.com/en/
+link: https://www.eu-startups.com/2026/12/recovering-99-of-solar-panel-materials-germanys-solar-materials-closes-e25-million-series-b/
+source: EU-Startups

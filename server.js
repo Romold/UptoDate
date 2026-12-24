@@ -5,10 +5,16 @@
  * Zero dependencies: uses only modules built into Node.js, so there is
  * nothing to `npm install`. Serves this folder at http://localhost:3000
  *
- *   npm start                 start the server
+ *   npm start                 start the server (and the EU-Startups backend, below)
  *   npm run open              start it and open your browser
+ *   npm start -- --no-fetch   start the server without running the backend
  *   PORT=4000 npm start       use another port (see README for Windows)
  *   HOST=0.0.0.0 npm start    let other devices on your network connect
+ *
+ * On start it also runs the Rust backend in backend/ (with `cargo`), which
+ * reads EU-Startups' funding news and rewrites data/eu-startups.txt. The site
+ * is served straight away; the Explore page picks the new file up by itself.
+ * Without Rust installed, the site simply uses the file as it is.
  *
  * Written to run on old and new Node versions alike (14+).
  */
@@ -17,13 +23,15 @@
 var http = require('http');
 var fs = require('fs');
 var path = require('path');
-var exec = require('child_process').exec;
+var childProcess = require('child_process');
+var exec = childProcess.exec;
 
 var ROOT = __dirname;
 var args = process.argv.slice(2);
 var HOST = process.env.HOST || '127.0.0.1';
 var START_PORT = parseInt(process.env.PORT || argValue('--port') || '3000', 10);
 var OPEN = args.indexOf('--open') > -1;
+var FETCH = args.indexOf('--no-fetch') === -1;
 
 var TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -131,4 +139,44 @@ function listen(port, attemptsLeft) {
   });
 }
 
+/* ------------------------------------------------------------------
+ * The EU-Startups backend (Rust): run once per start, in the background.
+ * ------------------------------------------------------------------ */
+function runBackend() {
+  var manifest = path.join(ROOT, 'backend', 'Cargo.toml');
+  if (!fs.existsSync(manifest)) return;
+  var out = path.join(ROOT, 'data', 'eu-startups.txt');
+  var built = fs.existsSync(path.join(ROOT, 'backend', 'target', 'release', process.platform === 'win32' ? 'uptodate-backend.exe' : 'uptodate-backend'));
+  console.log('  [backend] Fetching EU-Startups funding news into data/eu-startups.txt…' +
+    (built ? '' : ' (the first run builds the backend first, which takes a few minutes)'));
+  var child = childProcess.spawn('cargo', ['run', '--release', '--quiet', '--manifest-path', manifest, '--', '--out', out], {
+    cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true
+  });
+  function relay(stream) {
+    var rest = '';
+    stream.setEncoding('utf8');
+    stream.on('data', function (chunk) {
+      var lines = (rest + chunk).split(/\r?\n/);
+      rest = lines.pop();
+      lines.forEach(function (l) { if (l.trim()) console.log('  [backend] ' + l); });
+    });
+    stream.on('end', function () { if (rest.trim()) console.log('  [backend] ' + rest); });
+  }
+  relay(child.stdout);
+  relay(child.stderr);
+  child.on('error', function (err) {
+    if (err.code === 'ENOENT') {
+      console.log('  [backend] Rust (cargo) is not installed, so the Explore cards were not refreshed.');
+      console.log('  [backend] The site uses data/eu-startups.txt as it is. To refresh it, install Rust: see README, "EU-Startups backend".');
+    } else {
+      console.log('  [backend] Could not start: ' + err.message);
+    }
+  });
+  child.on('close', function (code) {
+    if (code === 0) console.log('  [backend] Done. An open Explore page updates itself within a few seconds.');
+    else if (code != null) console.log('  [backend] Stopped with an error (exit code ' + code + '); data/eu-startups.txt was left as it was.');
+  });
+}
+
 listen(START_PORT, 10);
+if (FETCH) runBackend();

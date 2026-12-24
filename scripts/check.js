@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /*
- * Validates assets/js/data.js and checks that every page's local links point
- * at files that exist. Zero dependencies — run with `npm run check` or
+ * Validates assets/js/data.js and data/eu-startups.txt (the Explore cards the
+ * Rust backend writes), and checks that every page's local links point at
+ * files that exist. Zero dependencies — run with `npm run check` or
  * `node scripts/check.js`. Exits with code 1 if anything is wrong.
  */
 'use strict';
@@ -83,6 +84,38 @@ D.startups.forEach((s) => {
 });
 if (latest && latest !== D.updated) warn.push(`\`updated\` is ${D.updated} but the newest round is dated ${latest}`);
 
+// ---- data/eu-startups.txt: the Explore cards written by backend/ ---------------
+const CARD_FIELDS = ['name', 'description', 'industry', 'stage', 'amount', 'currency', 'city', 'country', 'date', 'image', 'image_source', 'website', 'link', 'source'];
+const cardsFile = path.join(root, 'data/eu-startups.txt');
+let cardCount = null;
+if (fs.existsSync(cardsFile)) {
+  const blocks = fs.readFileSync(cardsFile, 'utf8').split(/\r?\n\s*\r?\n/);
+  const cards = [];
+  blocks.forEach((block, b) => {
+    const fields = {};
+    block.split(/\r?\n/).filter((l) => l.trim() && !/^\s*#/.test(l)).forEach((line) => {
+      const i = line.indexOf(':');
+      const k = i > 0 ? line.slice(0, i).trim().toLowerCase() : '';
+      if (k && (CARD_FIELDS.includes(k) || k === 'updated')) fields[k] = line.slice(i + 1).trim();
+      else errors.push(`eu-startups.txt, block ${b + 1}: can't read the line "${line.trim().slice(0, 60)}" (expected "field: value")`);
+    });
+    if (fields.name !== undefined || fields.link !== undefined) cards.push(fields);
+  });
+  const links = cards.map((c) => c.link);
+  dupes(links).forEach((l) => errors.push(`eu-startups.txt: the article ${l} appears twice`));
+  cards.forEach((c, i) => {
+    const where = `eu-startups.txt card ${i + 1} (${c.name || 'no name'})`;
+    if (!c.name) errors.push(`${where}: needs a name`);
+    if (!/^https:\/\/(www\.)?eu-startups\.com\//.test(c.link || '')) errors.push(`${where}: link must be an EU-Startups article`);
+    if (c.date && !isDate(c.date)) errors.push(`${where}: date must be YYYY-MM-DD`);
+    if (c.amount && !(Number(c.amount.replace(',', '.')) > 0)) errors.push(`${where}: amount must be a number of millions, or empty`);
+    if (c.amount && !/^[A-Z]{3}$/.test(c.currency || '')) errors.push(`${where}: an amount needs a currency (EUR, GBP, USD…)`);
+    if (c.industry && !industrySlugs.includes(c.industry)) errors.push(`${where}: unknown industry "${c.industry}" (use ${industrySlugs.join(', ')} or leave it empty)`);
+    ['image', 'website'].forEach((k) => { if (c[k] && !/^https?:\/\//.test(c[k])) errors.push(`${where}: ${k} must be a full http(s) address`); });
+  });
+  cardCount = cards.length;
+}
+
 // ---- check local href/src references in every HTML page -------------------
 const pages = fs.readdirSync(root).filter((f) => f.endsWith('.html'));
 pages.forEach((page) => {
@@ -96,7 +129,8 @@ pages.forEach((page) => {
 // ---- report ----------------------------------------------------------------
 const jobs = D.startups.reduce((n, s) => n + (s.jobs || []).length, 0);
 const rounds = D.startups.reduce((n, s) => n + (s.rounds || []).length, 0);
-console.log(`Checked ${D.startups.length} startups, ${D.investors.length} investors, ${rounds} rounds, ${jobs} jobs, ${pages.length} pages.`);
+console.log(`Checked ${D.startups.length} startups, ${D.investors.length} investors, ${rounds} rounds, ${jobs} jobs, ${pages.length} pages` +
+  (cardCount == null ? '.' : `, and ${cardCount} EU-Startups cards.`));
 warn.forEach((w) => console.warn('  warning: ' + w));
 if (errors.length) {
   errors.forEach((e) => console.error('  error:   ' + e));
