@@ -420,7 +420,9 @@
    * EU-Startups cards: data/eu-startups.txt, written by the Rust backend
    * in backend/ (see README). One "field: value" block per card.
    * ------------------------------------------------------------------ */
-  var CARD_FIELDS = ['name', 'description', 'industry', 'stage', 'amount', 'currency', 'city', 'country', 'date', 'image', 'image_source', 'website', 'link', 'source'];
+  var CARD_FIELDS = ['name', 'description', 'industry', 'stage', 'amount', 'currency', 'city', 'country', 'date', 'image', 'image_source', 'image_bg', 'website', 'link', 'source'];
+  /** Startup logos saved by scripts/fetch-logos.mjs. */
+  var LOGO_FILE = /^assets\/img\/logos\/[A-Za-z0-9._-]+$/;
   var BRAND = ['#6d4aff', '#0f9d76', '#ff7a1a', '#2563eb', '#db2777', '#0e7490', '#15803d', '#c2410c', '#7c3aed', '#0284c7', '#b45309', '#be123c'];
   /** Parse the cards file: { updated: 'ISO time' or '', cards: [...] }. Cards without a name or link are skipped. */
   UD.parseCards = function (text) {
@@ -455,7 +457,9 @@
           currency: (c.currency || '').toUpperCase(),
           stage: c.stage || 'Funding round',
           date: /^\d{4}-\d{2}-\d{2}$/.test(c.date || '') ? c.date : '',
-          image: /^https?:\/\//.test(c.image || '') ? c.image : '',
+          image: /^https?:\/\//.test(c.image || '') || LOGO_FILE.test(c.image || '') ? c.image : '',
+          isLogo: LOGO_FILE.test(c.image || ''),
+          imageBg: c.image_bg === 'dark' ? 'dark' : 'light',
           website: /^https?:\/\//.test(c.website || '') ? c.website : '',
           industryObj: ind,
           place: place,
@@ -485,7 +489,10 @@
     var esc = UD.esc;
     var credit = 'via ' + (c.source || 'EU-Startups') + (c.date ? ' · ' + UD.shortDate(c.date) : '');
     return '<article class="card">' +
-      '<div class="card-img"><img src="' + esc(c.image || UD.cover(c)) + '" alt="" loading="lazy" decoding="async" width="760" height="400" data-cover-for="' + esc(c.slug) + '"></div>' +
+      (c.isLogo
+        // The startup's logo: shown whole on a light box, or a dark one for white logos.
+        ? '<div class="card-img card-img-logo' + (c.imageBg === 'dark' ? ' is-dark' : '') + '"><img src="' + esc(c.image) + '" alt="' + esc(c.name + ' logo') + '" loading="lazy" decoding="async" width="760" height="400" data-cover-for="' + esc(c.slug) + '"></div>'
+        : '<div class="card-img"><img src="' + esc(c.image || UD.cover(c)) + '" alt="" loading="lazy" decoding="async" width="760" height="400" data-cover-for="' + esc(c.slug) + '"></div>') +
       '<div class="card-title"><h3 class="card-name"><a class="card-link" href="' + esc(c.link) + '" target="_blank" rel="noopener">' + esc(c.name) +
       '<span class="sr-only"> (opens the EU-Startups article in a new tab)</span></a></h3></div>' +
       '<p class="card-desc">' + esc(c.description) + '</p>' +

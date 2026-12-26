@@ -24,6 +24,7 @@ const HEADER: &str = "\
 #   city, country where the company is based
 #   date          the article's date (YYYY-MM-DD)
 #   image         picture for the card; image_source says where it comes from
+#   image_bg      dark or light: the box behind a startup logo (from scripts/fetch-logos.mjs)
 #   website       the company's site, as linked in the article
 #   link          the EU-Startups article
 #
@@ -31,8 +32,8 @@ const HEADER: &str = "\
 # has as they are, adds new ones and fills in missing pictures.
 ";
 
-pub const FIELDS: [&str; 14] =
-    ["name", "description", "industry", "stage", "amount", "currency", "city", "country", "date", "image", "image_source", "website", "link", "source"];
+pub const FIELDS: [&str; 15] =
+    ["name", "description", "industry", "stage", "amount", "currency", "city", "country", "date", "image", "image_source", "image_bg", "website", "link", "source"];
 
 fn one_line(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
@@ -55,6 +56,7 @@ fn get(card: &Card, field: &str) -> String {
         "date" => card.date.clone(),
         "image" => card.image.trim().to_string(),
         "image_source" => card.image_source.clone(),
+        "image_bg" => card.image_bg.clone(),
         "website" => card.website.trim().to_string(),
         "link" => card.link.trim().to_string(),
         "source" => card.source.clone(),
@@ -76,6 +78,7 @@ fn set(card: &mut Card, field: &str, value: &str) {
         "date" => card.date = v,
         "image" => card.image = v,
         "image_source" => card.image_source = v,
+        "image_bg" => card.image_bg = v,
         "website" => card.website = v,
         "link" => card.link = v,
         "source" => card.source = v,
@@ -157,6 +160,7 @@ pub fn merge(old: Vec<Card>, fresh: Vec<Card>, keep: usize) -> (Vec<Card>, usize
                 if out[i].image.is_empty() && !c.image.is_empty() {
                     out[i].image = c.image;
                     out[i].image_source = c.image_source;
+                    out[i].image_bg = c.image_bg;
                 }
             }
             None => {
@@ -184,11 +188,14 @@ mod tests {
     fn round_trip() {
         let mut c = card("Lumora", "https://www.eu-startups.com/a/", "2026-12-08");
         c.amount = Some(18.72);
+        c.image = "assets/img/logos/lumora.svg".into();
+        c.image_bg = "dark".into();
         c.description = "Headline with: a colon\nand a line break".into();
         let text = render(&[c.clone(), card("Other", "https://www.eu-startups.com/b/", "2026-12-07")], "2026-12-24T08:00:00Z");
         let back = parse(&text);
         assert_eq!(back.len(), 2);
         assert_eq!(back[0].amount, Some(18.72));
+        assert_eq!((back[0].image.as_str(), back[0].image_bg.as_str()), ("assets/img/logos/lumora.svg", "dark"));
         assert_eq!(back[0].description, "Headline with: a colon and a line break");
         assert_eq!(back[0].name, c.name);
         assert!(text.contains("\nupdated: 2026-12-24T08:00:00Z\n"));

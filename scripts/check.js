@@ -85,7 +85,7 @@ D.startups.forEach((s) => {
 if (latest && latest !== D.updated) warn.push(`\`updated\` is ${D.updated} but the newest round is dated ${latest}`);
 
 // ---- data/eu-startups.txt: the Explore cards written by backend/ ---------------
-const CARD_FIELDS = ['name', 'description', 'industry', 'stage', 'amount', 'currency', 'city', 'country', 'date', 'image', 'image_source', 'website', 'link', 'source'];
+const CARD_FIELDS = ['name', 'description', 'industry', 'stage', 'amount', 'currency', 'city', 'country', 'date', 'image', 'image_source', 'image_bg', 'website', 'link', 'source'];
 const cardsFile = path.join(root, 'data/eu-startups.txt');
 let cardCount = null;
 if (fs.existsSync(cardsFile)) {
@@ -111,7 +111,11 @@ if (fs.existsSync(cardsFile)) {
     if (c.amount && !(Number(c.amount.replace(',', '.')) > 0)) errors.push(`${where}: amount must be a number of millions, or empty`);
     if (c.amount && !/^[A-Z]{3}$/.test(c.currency || '')) errors.push(`${where}: an amount needs a currency (EUR, GBP, USD…)`);
     if (c.industry && !industrySlugs.includes(c.industry)) errors.push(`${where}: unknown industry "${c.industry}" (use ${industrySlugs.join(', ')} or leave it empty)`);
-    ['image', 'website'].forEach((k) => { if (c[k] && !/^https?:\/\//.test(c[k])) errors.push(`${where}: ${k} must be a full http(s) address`); });
+    if (c.website && !/^https?:\/\//.test(c.website)) errors.push(`${where}: website must be a full http(s) address`);
+    if (c.image && /^assets\/img\/logos\//.test(c.image)) {
+      if (!fs.existsSync(path.join(root, c.image))) errors.push(`${where}: logo file "${c.image}" not found`);
+    } else if (c.image && !/^https?:\/\//.test(c.image)) errors.push(`${where}: image must be a full http(s) address or a file in assets/img/logos/`);
+    if (c.image_bg && !['dark', 'light'].includes(c.image_bg)) errors.push(`${where}: image_bg must be dark or light`);
   });
   cardCount = cards.length;
 }

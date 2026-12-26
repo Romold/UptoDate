@@ -125,7 +125,10 @@
     var img = e.target;
     if (!img || img.tagName !== 'IMG' || !img.hasAttribute('data-cover-for') || img.src.indexOf('data:') === 0) return;
     var c = items.filter(function (x) { return x.slug === img.getAttribute('data-cover-for'); })[0];
-    if (c) img.src = UD.cover(Object.assign({}, c, { image: '' }));
+    if (!c) return;
+    img.parentNode.classList.remove('card-img-logo', 'is-dark');
+    img.alt = '';
+    img.src = UD.cover(Object.assign({}, c, { image: '' }));
   }, true);
 
   /* ------------------------------------------------------------- start */

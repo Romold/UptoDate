@@ -45,8 +45,9 @@ currency: EUR
 city: Stockholm
 country: Sweden
 date: 2026-12-23
-image: https://www.eu-startups.com/wp-content/uploads/2026/12/Einride-324x400.jpg
-image_source: EU-Startups
+image: assets/img/logos/einride.svg
+image_source: logo from einride.tech (header homepage link)
+image_bg: dark
 website: https://www.einride.tech/
 link: https://www.eu-startups.com/2026/12/swedens-einride-secures-over-e18-72-million-in-non-dilutive-financing-backed-by-a-new-customer-contract/
 source: EU-Startups
@@ -60,8 +61,9 @@ currency: EUR
 city: Barcelona
 country: Spain
 date: 2026-12-23
-image: 
-image_source: 
+image: assets/img/logos/qilimanjaro-quantum-tech.svg
+image_source: logo from qilimanjaro.tech (header logo)
+image_bg: dark
 website: https://qilimanjaro.tech/
 link: https://www.eu-startups.com/2026/12/catalonia-backs-qilimanjaro-quantum-tech-with-e4-5-million-as-spain-builds-domestic-quantum-capabilities/
 source: EU-Startups
@@ -75,8 +77,9 @@ currency: EUR
 city: Stockholm
 country: Sweden
 date: 2026-12-22
-image: https://www.eu-startups.com/wp-content/uploads/2026/12/Untitled-Design-2026-12-22T092026.141-696x392.jpg
-image_source: EU-Startups
+image: assets/img/logos/cytacoat.svg
+image_source: logo from cytacoat.com (header logo)
+image_bg: light
 website: https://www.cytacoat.com/
 link: https://www.eu-startups.com/2026/12/stockholms-cytacoat-raises-e6-23-million-to-tackle-device-related-hospital-infections-with-anti-biofilm-coatings/
 source: EU-Startups
@@ -90,8 +93,9 @@ currency: EUR
 city: Vienna
 country: Austria
 date: 2026-12-22
-image: https://www.eu-startups.com/wp-content/uploads/2026/12/Earendil-324x400.png
-image_source: EU-Startups
+image: assets/img/logos/earendil.svg
+image_source: logo from earendil.com (header logo)
+image_bg: dark
 website: https://earendil.com/
 link: https://www.eu-startups.com/2026/12/lord-of-the-rings-inspired-earendil-raises-e23-million-for-open-source-ai-agents/
 source: EU-Startups
@@ -105,8 +109,9 @@ currency: EUR
 city: Delft
 country: Netherlands
 date: 2026-12-22
-image: https://www.eu-startups.com/wp-content/uploads/2026/12/OASYS-NOW-696x392.jpg
-image_source: EU-Startups
+image: assets/img/logos/oasys-now.svg
+image_source: logo from oasysnow.com (header logo)
+image_bg: light
 website: https://www.oasysnow.com/
 link: https://www.eu-startups.com/2026/12/delft-based-oasys-now-raises-e3-million-to-help-hospitals-unlock-patient-data-without-sharing-identities/
 source: EU-Startups
@@ -120,8 +125,9 @@ currency: EUR
 city: Belgrade
 country: Serbia
 date: 2026-12-22
-image: https://www.eu-startups.com/wp-content/uploads/2026/12/Petrichor-324x400.png
-image_source: EU-Startups
+image: assets/img/logos/petrichor.svg
+image_source: logo from trypetrichor.com (header logo)
+image_bg: dark
 website: https://trypetrichor.com/
 link: https://www.eu-startups.com/2026/12/ai-startup-petrichor-raises-e2-6-million-in-reportedly-record-breaking-western-balkan-pre-seed-round/
 source: EU-Startups
@@ -135,8 +141,9 @@ currency:
 city: Munich
 country: Germany
 date: 2026-12-22
-image: https://www.eu-startups.com/wp-content/uploads/2026/12/Quantum-Systems-324x400.png
-image_source: EU-Startups
+image: assets/img/logos/quantum-systems.svg
+image_source: logo from quantum-systems.com (header logo)
+image_bg: dark
 website: https://quantum-systems.com/
 link: https://www.eu-startups.com/2026/12/quantum-systems-raises-additional-series-d-capital-with-e10-billion-valuation-to-become-germanys-fourth-decacorn/
 source: EU-Startups
@@ -150,8 +157,9 @@ currency: EUR
 city: Amsterdam
 country: Netherlands
 date: 2026-12-21
-image: https://www.eu-startups.com/wp-content/uploads/2026/12/Desert-Ant-Labs-696x410.png
-image_source: EU-Startups
+image: assets/img/logos/desert-ant-labs.svg
+image_source: logo from desertant.com (header homepage link)
+image_bg: light
 website: http://desertant.com/
 link: https://www.eu-startups.com/2026/12/dutch-ai-startup-desert-ant-labs-raises-e21-million-to-turn-your-cellphone-a-data-centre/
 source: EU-Startups
@@ -165,8 +173,9 @@ currency: EUR
 city: Linköping
 country: Sweden
 date: 2026-12-21
-image: https://www.eu-startups.com/wp-content/uploads/2026/12/Joachim-Tollstoy-TekSiC-696x392.jpg
-image_source: EU-Startups
+image: assets/img/logos/teksic.svg
+image_source: logo from teksic.com (header logo)
+image_bg: dark
 website: https://www.teksic.com/
 link: https://www.eu-startups.com/2026/12/swedens-teksic-raises-e978-14k-to-build-a-european-supply-of-semi-insulating-sic-wafers/
 source: EU-Startups
@@ -180,9 +189,10 @@ currency: EUR
 city: 
 country: Sweden
 date: 2026-12-18
-image: https://www.eu-startups.com/wp-content/uploads/2026/12/Swedish-marine-technology-company-Candela-secures-E25-million-to-tackle-urban-congestion-324x400.png
-image_source: EU-Startups
-website: 
+image: assets/img/logos/candela.svg
+image_source: logo from candela.com (header logo)
+image_bg: dark
+website: https://candela.com/
 link: https://www.eu-startups.com/2026/12/swedish-marine-technology-company-candela-secures-e25-million-to-tackle-urban-congestion/
 source: EU-Startups
 
@@ -195,8 +205,9 @@ currency: EUR
 city: Munich
 country: Germany
 date: 2026-12-18
-image: https://www.eu-startups.com/wp-content/uploads/2026/12/enmacc-324x400.png
-image_source: EU-Startups
+image: assets/img/logos/enmacc.svg
+image_source: logo from enmacc.com (header logo)
+image_bg: dark
 website: https://enmacc.com/
 link: https://www.eu-startups.com/2026/12/munich-based-enmacc-secures-e75-million-to-accelerate-the-digitalisation-of-europes-energy-trading-markets/
 source: EU-Startups
@@ -210,8 +221,9 @@ currency: EUR
 city: London
 country: United Kingdom
 date: 2026-12-18
-image: https://www.eu-startups.com/wp-content/uploads/2026/12/Sablefell-324x400.png
-image_source: EU-Startups
+image: assets/img/logos/sablefell.ico
+image_source: icon from sablefell.com (touch icon / favicon)
+image_bg: dark
 website: https://sablefell.com/
 link: https://www.eu-startups.com/2026/12/breaking-europes-dependence-on-us-cyber-technology-sablefell-secures-e6-5-million-for-sovereign-ai-defences/
 source: EU-Startups
@@ -225,8 +237,9 @@ currency: EUR
 city: 
 country: Germany
 date: 2026-12-18
-image: https://www.eu-startups.com/wp-content/uploads/2026/12/simpleclub-324x400.png
-image_source: EU-Startups
+image: assets/img/logos/simpleclub.avif
+image_source: logo from simpleclub.com (header logo)
+image_bg: dark
 website: https://simpleclub.com/en-us
 link: https://www.eu-startups.com/2026/12/with-over-1000-corporate-customers-simpleclub-secures-e10-million-to-accelerate-us-expansion/
 source: EU-Startups
@@ -240,8 +253,9 @@ currency: EUR
 city: London
 country: United Kingdom
 date: 2026-12-17
-image: 
-image_source: 
+image: assets/img/logos/orca-computing.svg
+image_source: logo from orcacomputing.com (header logo)
+image_bg: dark
 website: https://orcacomputing.com/
 link: https://www.eu-startups.com/2026/12/london-based-orca-computing-raises-e38-22-million-to-bring-quantum-accelerators-to-more-data-centres/
 source: EU-Startups
@@ -255,8 +269,9 @@ currency: EUR
 city: Enschede
 country: Netherlands
 date: 2026-12-17
-image: 
-image_source: 
+image: assets/img/logos/sencure.png
+image_source: logo from sencure.com (header logo)
+image_bg: light
 website: https://www.sencure.com/
 link: https://www.eu-startups.com/2026/12/dutch-chipmaker-sencure-secures-e8-5-million-at-first-series-b-close-to-bring-biosensing-chips-to-market/
 source: EU-Startups

@@ -31,6 +31,8 @@ pub struct Card {
     pub date: String,
     pub image: String,
     pub image_source: String,
+    /// "dark" or "light": the box behind a startup logo (set by scripts/fetch-logos.mjs).
+    pub image_bg: String,
     pub website: String,
     pub link: String,
     pub source: String,

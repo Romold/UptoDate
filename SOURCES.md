@@ -112,12 +112,15 @@ When the site runs with `npm start`, the Explore page shows real startups from E
 | [EU-Startups: Funding](https://www.eu-startups.com/category/fundin/) listing page | The thumbnail each story shows there (the `data-img-url` of its `entry-thumb`), as the card's picture. | Two pages per run, when EU-Startups serves them to the backend. | Each time the site starts; first on 24 Dec 2026 |
 | Each company's own website | Its share image (`og:image` or `twitter:image`), only when EU-Startups' thumbnail isn't available. | One request to the homepage, plus robots.txt. | When a card has no picture yet |
 
+| Each startup's own website (logos) | The startup's logo from its site header, or failing that its structured-data logo, app icon or favicon, saved in `assets/img/logos/`. The website is the one the EU-Startups article links on the company's name. | `scripts/fetch-logos.mjs`, once; the full list with each logo's address is in `data/logos-report.md`. | 26 Dec 2026 |
+
 How it was collected and how it is used:
 
 - **Robots and politeness.** EU-Startups' robots.txt (checked 24 Dec 2026) allows all crawlers. The backend still reads robots.txt on every run, identifies itself as `UptoDateBot/1.0`, and waits 5 seconds between requests to the same site.
 - **Bot checks.** During the build, a one-off `curl` request for the listing page, EU-Startups' WordPress JSON API and its sitemap all got a Cloudflare "Just a moment…" check. None of these was worked around, and the backend doesn't use the JSON API or the sitemap. The feed was always served. The listing page was served to the backend itself. If it isn't, the backend skips it and uses the companies' own share images instead.
 - **Text.** The card's description is the article's headline, shown as EU-Startups wrote it, credited ("via EU-Startups") and linked to the article. No article text beyond the headline is shown. The other fields (name, round, amount, place, industry) are facts read from the story by simple rules, with no AI.
 - **Pictures.** The thumbnails belong to EU-Startups or the companies pictured, and the share images to the companies. They are shown from where they are published, not copied into this project, and each card credits EU-Startups and links to the article. Take any picture down by clearing its `image` line in `data/eu-startups.txt`.
+- **Logos.** Each card's logo is the startup's own. It was taken from the header of the website the article links to, and never redrawn or generated. It is used only to identify that company next to its own news, and the logos remain their owners' trademarks. Logos of customers, partners, investors and cookie banners were excluded, and the result was checked by eye. Cards whose site couldn't be read keep their EU-Startups picture and are listed for a manual check.
 - **Accuracy.** Rules can misread an unusual story, for example a public loan converted to equity, or a valuation next to the amount raised. The About page asks readers to check the article before relying on a figure.
 
 ---

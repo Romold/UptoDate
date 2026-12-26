@@ -339,7 +339,9 @@ UptoDate/
 │       ├── core.js       Shared helpers, header/footer, cover art, ticker, cards, filter sheet
 │       └── pages/        One small script per page
 ├── data/
-│   └── eu-startups.txt   The Explore page's cards, written by the backend (you can edit it by hand)
+│   ├── eu-startups.txt   The Explore page's cards, written by the backend (you can edit it by hand)
+│   └── logos-report.md   Which logo each card got, and which need a manual check
+├── assets/img/logos/     Startup logos for the cards (scripts/fetch-logos.mjs)
 ├── backend/              The EU-Startups backend, in Rust (run by npm start)
 │   ├── Cargo.toml        Its name and the libraries it uses
 │   └── src/              main.rs runs the steps; feed, listing, extract, sheet, images, http, robots
@@ -482,6 +484,32 @@ cd backend
 ```bash
 cargo test
 ```
+
+### Startup logos on the cards (one-time script)
+
+`scripts/fetch-logos.mjs` swaps each card's picture for the startup's own logo, saved in `assets/img/logos/`. It works in three steps:
+
+1. It reads each card's EU-Startups article to find the startup's website, never guessing one.
+2. It opens that website in a headless browser and finds the logo in its header. If there's none, it tries the site's structured data, then its app icon or favicon.
+3. It downloads the logo and points the card at it.
+
+The card shows the whole logo, centred, on a light box, or a dark one for white logos (the `image_bg` field). Cards it can't do keep their picture and are listed in `data/logos-report.md`, with the reason.
+
+It needs Playwright, which the site itself doesn't:
+
+```bash
+npm install --no-save playwright
+```
+
+```bash
+npx playwright install chromium
+```
+
+```bash
+node scripts/fetch-logos.mjs
+```
+
+It only does cards that don't have a logo yet, so run it again after `npm start` has added new stories. `--only "Name,Name"` and `--limit 5` try a few cards first, and `--force` redoes cards that already have a logo.
 
 **Opened from disk instead?** If you double-click `index.html`, the browser won't let the page read `data/eu-startups.txt` (`file://` pages can't load files), so Explore shows the demo gallery. Use `npm start` to see the EU-Startups cards.
 
