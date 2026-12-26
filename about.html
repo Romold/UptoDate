@@ -40,7 +40,7 @@
 
       <h3 id="eu-startups">The Explore page: EU-Startups funding news</h3>
       <p>When the site runs with <code>npm start</code>, the Explore page shows real European startups instead: the latest stories in <a href="https://www.eu-startups.com/category/fundin/" target="_blank" rel="noopener">EU-Startups’ funding news</a>. Each time the site starts, a small program (the backend in <code>backend/</code>, written in Rust) reads the public RSS feed of that section and writes the cards to <code>data/eu-startups.txt</code>. It follows EU-Startups’ robots.txt, identifies itself as UptoDateBot and waits between requests. If the site shows a bot check, that part is skipped rather than worked around.</p>
-      <p>Each card shows the article’s headline as EU-Startups wrote it, credited and linked to the article, with EU-Startups’ picture for the story where it’s available; otherwise the share image from the company’s own website, or a painted cover. The company name, round, amount and location are read from the article by simple rules, so check the article before relying on a figure. The other pages still show the demo data.</p>
+      <p>Each card shows the article’s headline as EU-Startups wrote it, credited and linked to the article, with the startup’s own logo; where no logo could be found, it shows EU-Startups’ picture for the story instead. The company name, round, amount and location are read from the article by simple rules, so check the article before relying on a figure. The other pages still show the demo data.</p>
 
       <h2 id="credits">Credits &amp; sources</h2>
       <p>The idea of a visual showcase of startups that have just raised, with investor, jobs and funding-update sections, was inspired by <a href="https://startups.gallery/" target="_blank" rel="noopener">startups.gallery</a>. UptoDate is an independent project and is not affiliated with or endorsed by it. Its name, logo, copy, data, code and artwork were made from scratch for this project.</p>
@@ -50,7 +50,8 @@
         <table class="src-table">
           <thead><tr><th>Source</th><th>Used for</th><th>Accessed</th></tr></thead>
           <tbody>
-            <tr><td><a href="https://www.eu-startups.com/category/fundin/" target="_blank" rel="noopener">EU-Startups: Funding</a></td><td>The Explore page’s cards: headlines, article links, dates and story pictures from its funding news (RSS feed and listing page), credited on every card.</td><td>Each time the site starts (first on 24 Dec 2026)</td></tr>
+            <tr><td><a href="https://www.eu-startups.com/category/fundin/" target="_blank" rel="noopener">EU-Startups: Funding</a></td><td>The Explore page’s cards: headlines, article links and dates from its funding news (RSS feed and listing page), and story pictures for cards without a logo, credited on every card.</td><td>Each time the site starts (first on 24 Dec 2026)</td></tr>
+            <tr><td>Each startup’s own website</td><td>The logo on that startup’s card, taken from the site’s header (or its app icon where the header has no logo image). The website is the one the EU-Startups article links to.</td><td>26 Dec 2026</td></tr>
             <tr><td><a href="https://startups.gallery/" target="_blank" rel="noopener">startups.gallery</a></td><td>Concept inspiration only: a browsable showcase of startups that recently raised, with investor, jobs and funding-update sections. Direct access was blocked, so nothing was copied.</td><td>9 Dec 2026 (attempted)</td></tr>
             <tr><td><a href="https://alternativeto.net/software/startups-gallery/about" target="_blank" rel="noopener">AlternativeTo: Startups Gallery listing</a></td><td>Third-party description of the reference site's features (seen as a search-result summary)</td><td>9 Dec 2026</td></tr>
             <tr><td><a href="https://fazier.com/launches/startups-gallery" target="_blank" rel="noopener">Fazier: Startups Gallery launch page</a></td><td>Third-party note that the reference site covers pre-seed to Series D and groups companies into themed collections (search-result summary)</td><td>9 Dec 2026</td></tr>
@@ -65,7 +66,7 @@
       <h3>Artwork, icons and fonts</h3>
       <ul>
         <li><strong>Card images for the demo data:</strong> painted by this project's own code (<code>assets/js/core.js</code>). Each company gets a landscape, seascape, sky or colour field built from a hand-picked palette, with brushy edges and a little grain. No photos, stock images or screenshots are used for them.</li>
-        <li><strong>Pictures on the EU-Startups cards:</strong> EU-Startups’ own picture for each story, loaded from eu-startups.com, or the share image a company publishes on its website. They stay with their owners; each card credits EU-Startups and links to the article.</li>
+        <li><strong>Pictures on the EU-Startups cards:</strong> each startup’s own logo, taken from the header of its website and saved with this site in <code>assets/img/logos/</code>. Logos remain their owners’ trademarks and are shown only to identify each company next to its own news. Where no logo could be found, the card shows EU-Startups’ picture for the story, loaded from eu-startups.com. Each card credits EU-Startups and links to the article.</li>
         <li><strong>Logo, company icons and interface icons:</strong> simple shapes drawn for this project as inline SVG.</li>
         <li><strong>Font:</strong> Nunito, under the SIL Open Font License 1.1 (see the table above).</li>
       </ul>
